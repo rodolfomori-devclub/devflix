@@ -1,0 +1,25 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "steps": {
+    "install": {
+      "commands": [
+        "PATH:/app/node_modules/.bin",
+        "COPY:package.json package.json",
+        "npm i -g corepack@latest && corepack enable && corepack prepare --activate",
+        "mkdir -p /app/node_modules/.cache",
+        "COPY:yarn.lock yarn.lock",
+        "corepack yarn install --frozen-lockfile"
+      ]
+    },
+    "build": {
+      "commands": ["corepack yarn run build"]
+    }
+  },
+  "deploy": {
+    "inputs": [
+      { "step": "packages:caddy", "include": ["/railpack/caddy"] },
+      { "step": "caddy", "include": ["/Caddyfile"] },
+      { "step": "build", "include": ["dist"] }
+    ]
+  }
+}
