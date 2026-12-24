@@ -1,0 +1,201 @@
+/* A cena ocupa a tela toda na abertura e cede espaço ao editor e à conversa. */
+.series #panel:is(.chat,.studio){
+  --mint:#66f6c0;--margin:clamp(16px,2.4vw,48px);
+  width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;
+  margin:0;border:0;border-radius:0;background:#070a0e;overflow:hidden;
+}
+.series #panel:is(.chat,.studio) .close{position:absolute;right:var(--margin);top:20px;margin:0;height:39px;width:39px;background:#070c1180}
+.series .chatLayout,.series #panel.studio>.pane{height:100%;padding:0;display:flex;align-items:flex-end;isolation:isolate}
+.series .gioScene{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.series .gioPhoto{
+  position:absolute;inset:0;
+  animation:gio-reveal .55s ease-out;
+}
+.series .gioPhoto :is(img,video){
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;
+}
+.series .gioPhoto:after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(#02030485,transparent 18%,transparent 40%,#030810cc 72%,#05070b);
+}
+.series .gioPhoto .halo{
+  position:absolute;top:max(30dvh,16.9vw);left:50%;width:max(86%,145dvh);
+  transform:translateX(-50%);filter:drop-shadow(0 0 5px var(--light));opacity:.87;
+}
+.series .side .gioPhoto :is(img,video){left:-22%;mask-image:linear-gradient(90deg,#000 65%,transparent 100%)}
+.series .side .gioPhoto .halo{left:30%;width:max(62%,110dvh);top:max(32dvh,18vw)}
+.series .side .gioPhoto:after{
+  background:radial-gradient(ellipse at 37% 0%,color-mix(in srgb,var(--light) 32%,transparent),transparent 31%),
+    radial-gradient(ellipse at 63% 59%,color-mix(in srgb,var(--light) 28%,transparent),transparent 30%),
+    linear-gradient(to right,transparent 36%,#0706117d 82%),linear-gradient(transparent 65%,#05060ee6);
+  transition:background .25s;
+}
+.series .gioBrand,.series .introControl{position:absolute;top:20px;display:flex;align-items:center;gap:8px;height:39px;text-shadow:0 1px 9px #000}
+.series .gioBrand{left:var(--margin);font-size:clamp(19px,1.65vw,30px);font-weight:700;letter-spacing:-.7px}
+.series .gioBrand .logo{font-size:1.22em;border-right:1px solid #ffffff70;padding-right:.72em;margin-right:.48em}
+.series .gioBrand .ico{font-size:.68em;color:var(--light)}
+.series button.introControl{right:calc(var(--margin) + 52px);pointer-events:auto;font-size:14px;font-weight:700;padding:0 15px;border-radius:30px;background:#020a0c88;border:1px solid #ffffff40;backdrop-filter:blur(10px)}
+.series .introControl .ico{font-size:17px}
+.series .introControl:hover{background:#172d2d}
+.series .gioConsole{position:relative;display:flex;flex-direction:column;max-height:calc(100% - 80px);width:min(640px,95%);margin:0 auto;padding:0 0 max(2.6dvh,env(safe-area-inset-bottom));gap:14px}
+.series .gioHeadline{display:grid;text-align:center;justify-items:center;gap:12px;text-shadow:0 2px 10px #000}
+.series .gioHeadline h2{font-weight:750;font-size:clamp(22px,2vw,34px);text-wrap:balance;letter-spacing:-.7px;line-height:1.22}
+.series .voiceBars{display:flex;align-items:center;justify-content:center;gap:5px;height:30px}
+.series .voiceBars i{width:4px;border-radius:6px;background:var(--mint);box-shadow:0 0 14px #53ffc1c7}
+.series .playing i{animation:gio-voice .45s ease-in-out alternate infinite}
+@keyframes gio-voice{from{transform:scaleY(.35)}to{transform:scaleY(1.25)}}
+@keyframes gio-reveal{from{opacity:.25}to{opacity:1}}
+.series #chips{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.series #chips .actionChip{border-radius:40px;font-weight:700;padding:11px 16px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;min-height:44px}
+.series #chips .actionChip:first-child{background:var(--mint);color:#061e18;box-shadow:0 0 28px #35f99e35}
+.series #chips .actionChip:hover{transform:translateY(-2px);border-color:var(--mint)}
+.series #talk{display:flex;align-items:center;gap:5px;border:1px solid #ffffff57;background:#0f1b1fcc;backdrop-filter:blur(22px);border-radius:38px;padding:7px 8px 7px 22px;box-shadow:inset 0 0 14px #ffffff0c}
+.series #talk:focus-within{border-color:var(--mint)}
+.series #talk input::placeholder{color:#c0c7cc}
+.series #talk .round{width:43px;height:43px;font-size:18px;background:var(--mint);color:#031714}
+.series #talk .dictate{background:#ffffff0b;color:white}
+.series #talk .dictate:hover{background:#ffffff2a}
+.series #talk .dictate[aria-pressed=true]{color:#ffabb3;background:#f20f353d}
+.series .chatFoot{color:#c0c7ce;text-align:center;font-size:11px;line-height:1.5}
+.series #voiceNote{display:inline-block;margin-left:.5em}
+.series #thread:empty{display:none}
+.series #thread{overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;flex:1;display:flex;flex-direction:column;gap:15px;overflow-wrap:anywhere;padding:0 6px 6px 0}
+.series .gioConsole.conversation,.series .missionGlass{
+  margin:auto 5% auto auto;position:relative;width:min(49%,680px);
+  background:linear-gradient(135deg,#111423de,#080a14df);backdrop-filter:blur(22px);
+  border:1px solid #ffffff47;border-radius:26px;padding:clamp(20px,2vw,36px);
+  box-shadow:0 20px 75px #01010980,inset 0 0 14px #ffffff0a;animation:series-pop .3s ease-out;
+}
+.series .gioConsole.conversation{height:min(78dvh,845px);max-height:calc(100% - 154px);border-color:#6affc76e}
+.series .conversation .gioHeadline h2{font-size:18px}
+.series .conversation .speech.me{background:#12463b}
+.series .conversation .speech{flex:none}
+.series .conversation #chips .actionChip{padding:8px 12px;font-size:13px}
+.series #panel.studio>.pane{overflow:auto}
+.series .missionGlass{
+  --hue:var(--mint);width:min(49%,640px);margin-block:auto;overflow:auto;
+  max-height:calc(100% - 140px);border-color:var(--hue);
+  box-shadow:0 0 32px color-mix(in srgb,var(--hue) 32%,transparent),inset 0 0 18px #ffffff0f;
+}
+.series [data-color=purple] + .missionGlass{--hue:#c586ff}
+.series [data-color=blue] + .missionGlass{--hue:#57abff}
+.series [data-color=red] + .missionGlass{--hue:#ff6a77}
+.series .missionGlass h2{display:flex;align-items:center;gap:12px;font-size:clamp(24px,2vw,34px)}
+.series .missionGlass .workspace{display:block;background:#0a0b1194;border:1px solid #ffffff26;border-radius:16px;margin-top:16px}
+.series .missionGlass .editor,.series .missionGlass .result{border:0;background:none;min-height:0}
+.series .missionGlass .result .terminal-head{display:none}
+.series .missionGlass .editor pre{font-size:clamp(16px,1.3vw,21px);line-height:1.55;margin:14px 22px}
+.series .missionGlass #ink{background:var(--hue);border:0;color:#0b0c18}
+.series .missionGlass #sampleBox{min-height:76px;border-top:1px solid #ffffff27}
+.series .missionGlass #sample{box-shadow:0 0 25px color-mix(in srgb,var(--hue) 55%,transparent);border-radius:27px;border:1px solid #ffffff73}
+.series .missionGlass .colors{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}
+.series .missionGlass .colors button{justify-content:center;min-height:42px;padding-inline:3px}
+.series .missionGlass .colors button[aria-pressed=true]{border-color:var(--hue);background:color-mix(in srgb,var(--hue) 14%,transparent)}
+.series .missionGlass .primary{background:var(--mint);border-radius:24px}
+.series .missionGlass .soft{border-radius:24px}
+.series .missionGlass .row{margin-top:16px}
+.series .missionGlass .nextSlot,.series .missionGlass .backToChat{margin-top:17px;font-size:15px;color:#effffb}
+.series .missionGlass .nextSlot{display:flex;align-items:center;gap:9px;font-weight:700}
+.series .missionGlass.complete h2 .ico{color:var(--mint)}
+@media(min-width:1061px) and (min-height:750px) and (min-aspect-ratio:3/2){
+  .series .missionGlass.complete{margin:0 7% auto auto;top:clamp(76px,calc(58dvh - 360px),27dvh);width:44%;padding:24px}
+}
+.series #panel.pilot{width:min(620px,96vw)}
+.series .pilotTotals,.series .pilotFields{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:16px 0}
+.series .pilotTotals{border-radius:10px;padding:14px;color:#8ff9d6;background:#12302b;font-size:14px}
+.series .pilotTotals.over{color:#ffccad;background:#482015}
+.series .pilotFields label{flex:1 1 185px;font-size:14px}
+.series .pilotFields input{display:block;background:#06070b;border:1px solid #50505c;border-radius:9px;width:100%;padding:10px;margin-top:6px}
+.series #panel.pilot .line{margin:13px 0;font-size:14px}
+.series #panel.pilot .line b{white-space:nowrap}
+@media(min-aspect-ratio:2/1){
+  .series .gioPhoto :is(img,video){object-fit:contain}
+  .series .gioPhoto{mask-image:linear-gradient(to right,transparent,#000 26%,#000 74%,transparent)}
+}
+@media(max-width:1060px){
+  .series .gioConsole.conversation,.series .missionGlass{width:54%;margin-right:3%;padding:18px}
+  .series .conversation #chips{gap:6px}
+  .series .conversation #chips .actionChip{font-size:12px}
+}
+@media(max-width:820px),(max-aspect-ratio:9/10){
+  .series .gioPhoto :is(img,video){height:78%}
+  .series .gioPhoto .halo{width:min(130vw,94dvh);top:36dvh}
+  .series .gioPhoto:after{background:linear-gradient(#04060a65,transparent 18%,transparent 34%,#070a0e 75%)}
+  .series .side .gioPhoto :is(img,video){left:0;height:54%;mask-image:none}
+  .series .side .gioPhoto .halo{width:62dvh;left:42%;top:16dvh}
+  .series .gioScene.side .gioPhoto:after{background:linear-gradient(transparent 19%,#070a0e 50%),radial-gradient(ellipse at 80% 24%,color-mix(in srgb,var(--light) 32%,transparent),transparent 50%)}
+  .series .gioConsole.conversation,.series .missionGlass{width:min(94%,600px);height:auto;max-height:none;margin:auto auto 0}
+  .series .gioConsole.conversation{height:72%;max-height:calc(100% - 74px);border-radius:22px 22px 0 0;border-bottom:none}
+  .series #panel.studio>.pane{display:block;padding:clamp(92px,29dvh,290px) 0 15px}
+  .series .missionGlass{margin:0 auto}
+  .series .missionGlass .editor pre{font-size:15px;margin:10px 16px}
+  .series .missionGlass .terminal-head{line-height:29px}
+  .series .missionGlass #sampleBox{min-height:60px}
+  .series .missionGlass .colors{margin:10px 0}
+  .series .missionGlass .row{gap:7px}
+  .series .missionGlass .row .btn{padding:0 11px}
+  .series #panel.studio .missionGlass.complete .row .btn{width:100%}
+}
+@media(max-width:600px){
+  .series .gioBrand,.series button.introControl,.series #panel:is(.chat,.studio) .close{top:14px}
+  .series .gioBrand{font-size:17px;gap:5px}
+  .series button.introControl{width:39px;padding:0;justify-content:center;right:62px}
+  .series button.introControl span{display:none}
+  .series .gioConsole{width:92%;gap:12px;padding-bottom:max(13px,env(safe-area-inset-bottom))}
+  .series .gioHeadline h2{font-size:23px}
+  .series .gioHeadline{gap:8px}
+  .series #chips,.series .conversation #chips{display:grid;grid-template-columns:1fr;gap:8px}
+  .series #chips .actionChip{padding:8px 7px;font-size:14px}
+  .series #chips .actionChip:last-child:not(:first-child){border:0;background:none;font-size:13px;min-height:36px;padding:4px}
+  .series .gioConsole.conversation{padding:14px;width:100%}
+  .series .conversation #chips{display:flex;gap:4px}
+  .series .conversation #chips .actionChip,.series .conversation #chips .actionChip:last-child:not(:first-child){font-size:12px;min-height:36px;padding:5px 8px}
+  .series #talk{padding:5px 5px 5px 14px}
+  .series #voiceNote{display:block;margin:1px 0}
+  .series .missionGlass .colors button{font-size:12px;gap:5px}
+}
+@media(max-height:690px){
+  .series .gioConsole.conversation{height:min(76%,calc(100% - 66px));max-height:none;margin-bottom:0}
+  .series .gioConsole{gap:7px}
+  .series .gioHeadline h2{font-size:19px}
+  .series .gioHeadline .voiceBars{height:20px;transform:scale(.7)}
+  .series #panel.studio>.pane{display:block;overflow:auto;padding:74px 0 18px}
+  .series .missionGlass{max-height:none}
+  .series .gioBrand,.series button.introControl,.series #panel:is(.chat,.studio) .close{top:10px}
+}
+@media(max-height:690px) and (max-width:600px){
+  .series #panel.studio>.pane{padding-top:22dvh;padding-bottom:10px}
+  .series .side .gioPhoto :is(img,video){height:42%}
+  .series .missionGlass{padding:12px}
+  .series .missionGlass h2{font-size:21px;margin-bottom:7px}
+  .series .missionGlass .workspace{margin-top:9px}
+  .series .missionGlass .editor pre{margin:6px 13px;line-height:1.4}
+  .series .missionGlass .terminal-head{display:none}
+  .series .missionGlass p{font-size:13px;line-height:1.4}
+  .series #panel.studio .missionGlass .row{margin-top:11px}
+  .series #panel.studio .missionGlass .row .btn{padding-inline:9px;font-size:12px;width:auto;flex:1}
+}
+@media(max-height:490px){
+  .series .gioHeadline .voiceBars,.series .conversation .gioHeadline{display:none}
+  .series .gioConsole{padding:8px;gap:6px;width:94%}
+  .series #chips{display:flex}
+  .series #chips .actionChip,.series #chips .actionChip:last-child:not(:first-child){font-size:12px;min-height:34px;padding:6px}
+  .series .gioConsole.conversation{width:100%;max-height:calc(100% - 56px);padding:8px}
+  .series .chatFoot{font-size:10px}
+  .series #voiceNote{display:inline;margin-left:.5em}
+}
+@media(min-width:640px) and (max-height:490px){
+  .series #panel.studio>.pane{padding:57px 0 8px}
+  .series .side .gioPhoto :is(img,video){height:100%;left:-25%}
+  .series .missionGlass{width:56%;margin:0 2% 0 auto;padding:12px 16px}
+  .series .missionGlass h2{font-size:19px;margin:0 0 4px}
+  .series .missionGlass p{font-size:13px;line-height:1.3}
+  .series .missionGlass .workspace{display:grid;grid-template-columns:1.6fr 1fr;gap:0;margin:8px 0}
+  .series .missionGlass .terminal-head,.series .missionGlass .note{display:none}
+  .series .missionGlass .editor pre{font-size:13px;line-height:1.32;margin:6px 8px}
+  .series .missionGlass #sampleBox{min-height:100%;border:0}
+  .series .missionGlass #sample{font-size:13px;padding:0 10px;min-height:36px}
+  .series .missionGlass .colors,.series #panel.studio .missionGlass .row{margin:7px 0 0}
+  .series .missionGlass .colors button,.series #panel.studio .missionGlass .row .btn{font-size:12px;min-height:36px;padding:4px 7px}
+  .series .missionGlass .colors + p{margin-top:6px}
+}

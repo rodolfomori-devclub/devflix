@@ -1,6 +1,6 @@
 // src/App.jsx (updated with optimized loading)
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useState, useEffect, lazy, Suspense } from 'react';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, Outlet, useMatch, useParams } from 'react-router-dom';
+import { lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Loading from './components/Loading';
@@ -8,6 +8,7 @@ import ErrorPageStandalone from './pages/ErrorPageStandalone';
 import ErrorRouteHandler from './pages/ErrorRouteHandler';
 
 // Lazy loaded components
+const Series = lazy(() => import('./series/Series'));
 const Home = lazy(() => import('./pages/Home'));
 const Materiais = lazy(() => import('./pages/Materiais'));
 const Cronograma = lazy(() => import('./pages/Cronograma'));
@@ -34,8 +35,8 @@ const ProtectedRoute = lazy(() => import('./admin/components/ProtectedRoute'));
 
 // Context Providers
 import { AdminProvider } from './admin/contexts/AdminContext';
-import { DevflixProvider } from './contexts/DevflixContext';
-import { AuthProvider } from './contexts/AuthContext';
+import { DevflixProvider, useDevflix } from './contexts/DevflixContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 // NOTA: SchedulerChecker foi removido do frontend público.
 // O desbloqueio de materiais/banners agendados é feito no DevflixContext
 // no momento do render, sem escrever no Firebase (evita que visitantes
@@ -55,46 +56,51 @@ const AulaPage = ({ match }) => {
   );
 };
 
-function App() {
-  const [isLoading, setIsLoading] = useState(true);
-  
-  // Simpler loading approach
-  useEffect(() => {
-    // Preload critical images at start
-    const preloadCriticalImages = async () => {
-      try {
-        // Load only essential images first
-        const img = new Image();
-        img.src = '/images/bg-hero.jpg';
-        
-        // Set a reasonable loading time to ensure UI renders smoothly
-        const loadingTimer = setTimeout(() => {
-          setIsLoading(false);
-        }, 2000);
-        
-        return () => clearTimeout(loadingTimer);
-      } catch (error) {
-        console.warn('Error preloading images:', error);
-        // Fallback - stop loading even if there's an error
-        setIsLoading(false);
-      }
-    };
-    
-    preloadCriticalImages();
-  }, []);
+function EditionLayout() {
+  const { path } = useParams();
+  return <DevflixProvider key={path}><EditionContent /></DevflixProvider>;
+}
 
+function EditionContent() {
+  const { currentDevflix, isLoading } = useDevflix();
+  const home = useMatch('/:path');
+  if (isLoading && !currentDevflix) return <Loading />;
+  return (
+    <Suspense fallback={<Loading />}>
+      {currentDevflix?.theme === 'series-2027' ? (
+        <Series>{!home && <Outlet />}</Series>
+      ) : (
+        <>
+          <CountdownBanner />
+          <Navbar />
+          <main className="flex-grow"><Outlet /></main>
+          <Footer />
+        </>
+      )}
+    </Suspense>
+  );
+}
+
+function Entry() {
+  const { currentUser } = useAuth();
+  if (currentUser) return <Navigate to="/admin/dev" replace />;
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center gap-6 px-6 text-center">
+      <h1 className="text-4xl font-bold"><span className="text-netflix-red">DEV</span>FLIX</h1>
+      <p>Para assistir às aulas, abra o link enviado para a sua turma.</p>
+      <Link className="btn-primary" to="/admin/dev">Acessar painel</Link>
+    </main>
+  );
+}
+
+function App() {
   return (
     <Router>
       <AuthProvider>
-        <AdminProvider>
           {/* Scheduler removido do público - unlock é feito no render via DevflixContext */}
           
-          {isLoading ? (
-            <Loading />
-          ) : (
             <Routes>
-              {/* Root route - redirects to error standalone page */}
-              <Route path="/" element={<ErrorPageStandalone message="Selecione uma DevFlix específica" code="404" />} />
+              <Route path="/" element={<Entry />} />
               
               {/* Dynamic error route handler */}
               <Route path="/error" element={<ErrorRouteHandler />} />
@@ -106,7 +112,8 @@ function App() {
                 </Suspense>
               } />
               
-              {/* Protected Admin Routes */}
+              {/* O atalho do painel deve ter precedência sobre /:path. */}
+              <Route path="/admin" element={<Navigate to="/admin/dev" replace />} />
               <Route element={
                 <Suspense fallback={<Loading />}>
                   <ProtectedRoute />
@@ -114,7 +121,7 @@ function App() {
               }>
                 <Route path="/admin/dev" element={
                   <Suspense fallback={<Loading />}>
-                    <AdminLayout />
+                    <AdminProvider><AdminLayout /></AdminProvider>
                   </Suspense>
                 }>
                   <Route index element={
@@ -211,85 +218,17 @@ function App() {
                 </Route>
               </Route>
               
-              {/* DevFlix Routes */}
-              <Route path="/:path" element={
-                <DevflixProvider>
-                  <CountdownBanner />
-                  <Navbar />
-                  <main className="flex-grow">
-                    <Suspense fallback={<div className="h-screen bg-netflix-black flex items-center justify-center">
-                      <div className="animate-spin h-8 w-8 border-t-2 border-b-2 border-netflix-red rounded-full"></div>
-                    </div>}>
-                      <Home />
-                    </Suspense>
-                  </main>
-                  <Footer />
-                </DevflixProvider>
-              } />
-              
-              {/* Materials routes */}
-              <Route path="/:path/materiais" element={
-                <DevflixProvider>
-                  <CountdownBanner />
-                  <Navbar />
-                  <main className="flex-grow">
-                    <Suspense fallback={<div className="h-screen bg-netflix-black flex items-center justify-center">
-                      <div className="animate-spin h-8 w-8 border-t-2 border-b-2 border-netflix-red rounded-full"></div>
-                    </div>}>
-                      <Materiais />
-                    </Suspense>
-                  </main>
-                  <Footer />
-                </DevflixProvider>
-              } />
+              <Route path="/:path" element={<EditionLayout />}>
+                <Route index element={<Home />} />
+                <Route path="materiais" element={<Materiais />} />
+                <Route path="cronograma" element={<Cronograma />} />
+                <Route path="aquecimento" element={<Aquecimento />} />
+                <Route path="aula/:id" element={<AulaPage match={{ params: { id: window.location.pathname.split('/').pop() } }} />} />
+              </Route>
 
-              {/* Schedule routes */}
-              <Route path="/:path/cronograma" element={
-                <DevflixProvider>
-                  <CountdownBanner />
-                  <Navbar />
-                  <main className="flex-grow">
-                    <Suspense fallback={<div className="h-screen bg-netflix-black flex items-center justify-center">
-                      <div className="animate-spin h-8 w-8 border-t-2 border-b-2 border-netflix-red rounded-full"></div>
-                    </div>}>
-                      <Cronograma />
-                    </Suspense>
-                  </main>
-                  <Footer />
-                </DevflixProvider>
-              } />
-
-              {/* Aquecimento routes */}
-              <Route path="/:path/aquecimento" element={
-                <DevflixProvider>
-                  <CountdownBanner />
-                  <Navbar />
-                  <main className="flex-grow">
-                    <Suspense fallback={<div className="h-screen bg-netflix-black flex items-center justify-center">
-                      <div className="animate-spin h-8 w-8 border-t-2 border-b-2 border-netflix-red rounded-full"></div>
-                    </div>}>
-                      <Aquecimento />
-                    </Suspense>
-                  </main>
-                  <Footer />
-                </DevflixProvider>
-              } />
-              
-              {/* Class routes */}
-              <Route path="/:path/aula/:id" element={
-                <DevflixProvider>
-                  <CountdownBanner />
-                  <Navbar />
-                  <AulaPage match={{ params: { id: window.location.pathname.split('/').pop() } }} />
-                  <Footer />
-                </DevflixProvider>
-              } />
-              
               {/* Catch-all route for not found pages */}
-              <Route path="*" element={<ErrorPageStandalone message="Página não encontrada" code="404" />} />
+              <Route path="*" element={<ErrorPageStandalone message="Página não encontrada" code={404} />} />
             </Routes>
-          )}
-        </AdminProvider>
       </AuthProvider>
     </Router>
   );
