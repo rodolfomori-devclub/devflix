@@ -1,23 +1,26 @@
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useAdmin } from '../contexts/AdminContext';
 import { getAboutCourse, updateAboutCourse } from '../../firebase/firebaseService';
 
+const defaultAbout = {
+  courseTitle: 'Sobre o curso',
+  courseDescription: '',
+  additionalDescription: '',
+  whatsappCardTitle: 'Entre no Grupo VIP do Whatsapp',
+  whatsappCardDescription: '',
+  materialsCardTitle: 'Materiais Exclusivos',
+  materialsCardDescription: '',
+  instructorImage: '/assets/instrutor.png',
+  instructorName: 'Rodolfo Mori',
+  instructorTitle: 'Programador Sênior',
+  instructorBio: ''
+};
+
 const AdminAboutCourse = () => {
-  const { selectedInstance } = useAdmin();
-  const [aboutData, setAboutData] = useState({
-    courseTitle: 'Sobre o curso',
-    courseDescription: '',
-    additionalDescription: '',
-    whatsappCardTitle: 'Entre no Grupo VIP do Whatsapp',
-    whatsappCardDescription: '',
-    materialsCardTitle: 'Materiais Exclusivos',
-    materialsCardDescription: '',
-    instructorImage: '/assets/instrutor.png',
-    instructorName: 'Rodolfo Mori',
-    instructorTitle: 'Programador Sênior',
-    instructorBio: ''
-  });
+  const { currentDevflix } = useAdmin();
+  const selectedInstance = currentDevflix?.id;
+  const [aboutData, setAboutData] = useState(defaultAbout);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -25,31 +28,25 @@ const AdminAboutCourse = () => {
   const [imageError, setImageError] = useState(false);
 
   useEffect(() => {
-    if (selectedInstance) {
-      loadAboutData();
-    } else {
+    if (!selectedInstance) {
       setIsLoading(false);
+      return;
     }
-  }, [selectedInstance]);
-
-  const loadAboutData = async () => {
-    try {
-      setIsLoading(true);
-      const data = await getAboutCourse(selectedInstance);
-      if (data) {
-        setAboutData(prev => ({ ...prev, ...data }));
-        setUseDefault(false);
-      } else {
-        setUseDefault(true);
-      }
-    } catch (error) {
-      console.error('Erro ao carregar dados sobre o curso:', error);
+    let active = true;
+    setIsLoading(true);
+    getAboutCourse(selectedInstance).then(data => {
+      if (!active) return;
+      setAboutData({ ...defaultAbout, ...data });
+      setUseDefault(!data);
+    }).catch(() => {
+      if (!active) return;
       setMessage({ type: 'error', text: 'Erro ao carregar dados sobre o curso' });
       setUseDefault(true);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    }).finally(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => { active = false; };
+  }, [selectedInstance]);
 
   const handleInputChange = (field, value) => {
     setAboutData(prev => ({
@@ -90,20 +87,7 @@ const AdminAboutCourse = () => {
   const handleUseDefaultToggle = () => {
     setUseDefault(!useDefault);
     if (!useDefault) {
-      // Resetar para valores padrão
-      setAboutData({
-        courseTitle: 'Sobre o curso',
-        courseDescription: '',
-        additionalDescription: '',
-        whatsappCardTitle: 'Entre no Grupo VIP do Whatsapp',
-        whatsappCardDescription: '',
-        materialsCardTitle: 'Materiais Exclusivos',
-        materialsCardDescription: '',
-        instructorImage: '/assets/instrutor.png',
-        instructorName: 'Rodolfo Mori',
-        instructorTitle: 'Programador Sênior',
-        instructorBio: ''
-      });
+      setAboutData(defaultAbout);
     }
   };
 
@@ -116,7 +100,7 @@ const AdminAboutCourse = () => {
   }
 
   return (
-    <motion.div
+    <Motion.div
       className="space-y-8"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -402,7 +386,7 @@ const AdminAboutCourse = () => {
           <li>• Mantenha as descrições claras e envolventes</li>
         </ul>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 

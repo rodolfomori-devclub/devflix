@@ -61,8 +61,9 @@ export class VaultAuth {
     const codeVerifier = generateCodeVerifier();
     const codeChallenge = await generateCodeChallenge(codeVerifier);
 
-    localStorage.setItem("vault_code_verifier", codeVerifier);
-    localStorage.setItem("vault_redirect_after", "/admin/dev");
+    const state = crypto.randomUUID();
+    sessionStorage.setItem("vault_code_verifier", codeVerifier);
+    sessionStorage.setItem("vault_oauth_state", state);
 
     const params = new URLSearchParams({
       response_type: "code",
@@ -71,7 +72,7 @@ export class VaultAuth {
       scope: this.scope,
       code_challenge: codeChallenge,
       code_challenge_method: "S256",
-      state: crypto.randomUUID(),
+      state,
     });
 
     window.location.href = `${this.vaultUrl}/oauth/authorize?${params}`;
@@ -83,8 +84,11 @@ export class VaultAuth {
     const code = url.searchParams.get("code");
     if (!code) return false;
 
-    const codeVerifier = localStorage.getItem("vault_code_verifier");
-    if (!codeVerifier) return false;
+    const state = url.searchParams.get("state");
+    const codeVerifier = sessionStorage.getItem("vault_code_verifier");
+    if (!codeVerifier || !state || state !== sessionStorage.getItem("vault_oauth_state")) return false;
+    sessionStorage.removeItem("vault_code_verifier");
+    sessionStorage.removeItem("vault_oauth_state");
 
     try {
       const res = await fetch(`${this.vaultUrl}/oauth/token`, {
@@ -108,8 +112,6 @@ export class VaultAuth {
       const tokens = await res.json();
       this._setTokens(tokens);
 
-      localStorage.removeItem("vault_code_verifier");
-
       return true;
     } catch (err) {
       console.error("[Vault SDK] Callback error:", err);
@@ -125,8 +127,9 @@ export class VaultAuth {
     if (!payload) return null;
 
     // Check expiry
-    if (payload.exp && payload.exp * 1000 < Date.now()) {
-      this._clearTokens();
+    if (payload.exp && payload.exp * 1000 <= Date.now()) {
+      this._accessToken = null;
+      localStorage.removeItem("vault_access_token");
       return null;
     }
 
@@ -214,8 +217,8 @@ export class VaultAuth {
       }
 
       const tokens = await res.json();
-      this._setTokens(tokens);
-      return true;
+      this._setTokens({ ...tokens, refresh_token: tokens.refresh_token || this._refreshToken });
+      return Boolean(this._user);
     } catch {
       this._clearTokens();
       return false;
@@ -237,6 +240,8 @@ export class VaultAuth {
     localStorage.setItem("vault_access_token", tokens.access_token);
     if (tokens.refresh_token) {
       localStorage.setItem("vault_refresh_token", tokens.refresh_token);
+    } else {
+      localStorage.removeItem("vault_refresh_token");
     }
     if (tokens.id_token) {
       localStorage.setItem("vault_id_token", tokens.id_token);
@@ -261,12 +266,6 @@ export class VaultAuth {
     this._accessToken = localStorage.getItem("vault_access_token");
     this._refreshToken = localStorage.getItem("vault_refresh_token");
 
-    if (this._accessToken) {
-      this._user = this.getUser();
-      // If token expired, try refresh
-      if (!this._user && this._refreshToken) {
-        this.refresh();
-      }
-    }
+    this._user = this.getUser();
   }
 }

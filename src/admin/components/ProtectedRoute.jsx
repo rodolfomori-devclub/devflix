@@ -1,14 +1,16 @@
 // src/admin/components/ProtectedRoute.jsx
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
 const ProtectedRoute = () => {
   const { isAuthenticated, loading, login } = useAuth();
+  const redirecting = useRef(false);
   
   useEffect(() => {
     // Se não estiver carregando e não estiver autenticado, redireciona para o Vault
-    if (!loading && !isAuthenticated()) {
+    if (!loading && !isAuthenticated() && !redirecting.current) {
+      redirecting.current = true;
       login();
     }
   }, [loading, isAuthenticated, login]);

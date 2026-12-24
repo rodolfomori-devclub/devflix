@@ -1,38 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { VaultAuth } from '../lib/vault-sdk';
+import { useAuth } from '../contexts/AuthContext';
 
 const OAuthCallback = () => {
   const navigate = useNavigate();
   const [error, setError] = useState(null);
 
+  const { vault } = useAuth();
+  const exchange = useRef(null);
+
   useEffect(() => {
-    const handleCallback = async () => {
-      try {
-        const vault = new VaultAuth({
-          vaultUrl: import.meta.env.VITE_VAULT_URL || "http://localhost:4000",
-          clientId: import.meta.env.VITE_VAULT_CLIENT_ID || "",
-          redirectUri: import.meta.env.VITE_VAULT_REDIRECT_URI || `${window.location.origin}/callback`,
-        });
-
-        const success = await vault.handleCallback();
-
-        if (success) {
-          // Get the redirect path from storage or default to admin
-          const redirectPath = localStorage.getItem("vault_redirect_after") || "/admin/dev";
-          localStorage.removeItem("vault_redirect_after");
-          navigate(redirectPath, { replace: true });
-        } else {
-          setError("Falha ao autenticar. Tente novamente.");
-        }
-      } catch (err) {
-        console.error("Callback error:", err);
-        setError("Erro ao processar autenticação.");
+    // O código é de uso único, inclusive quando o StrictMode repete o efeito.
+    let active = true;
+    exchange.current ??= vault.handleCallback();
+    exchange.current.then(success => {
+      if (!active) return;
+      if (!success || !vault.getUser()) {
+        setError('Seu acesso não foi confirmado. Inicie o login novamente.');
+        return;
       }
-    };
-
-    handleCallback();
-  }, [navigate]);
+      navigate('/admin/dev', { replace: true });
+    }).catch(() => {
+      if (active) setError('Erro ao processar autenticação. Tente novamente.');
+    });
+    return () => { active = false; };
+  }, [navigate, vault]);
 
   if (error) {
     return (

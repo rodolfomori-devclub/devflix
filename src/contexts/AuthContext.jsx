@@ -1,5 +1,5 @@
 // src/contexts/AuthContext.jsx
-import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { VaultAuth } from '../lib/vault-sdk.js';
 
 const AuthContext = createContext(null);
@@ -16,6 +16,7 @@ const vault = new VaultAuth({
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const renewal = useRef(null);
 
   // Sync vault user to state
   const syncUser = useCallback((vaultUser) => {
@@ -39,17 +40,17 @@ export const AuthProvider = ({ children }) => {
       const user = vault.getUser();
       if (user) {
         syncUser(user);
-      } else if (localStorage.getItem("vault_refresh_token")) {
-        const refreshed = await vault.refresh();
-        if (refreshed) {
-          syncUser(vault.getUser());
-        }
+      } else if (window.location.pathname !== '/callback' && localStorage.getItem("vault_refresh_token")) {
+        renewal.current ??= vault.refresh();
+        await renewal.current;
+        syncUser(vault.getUser());
       }
 
       setLoading(false);
     }
 
     init();
+    return () => vault.onAuthChange(null);
   }, [syncUser]);
 
   // Login — redirects to Vault
