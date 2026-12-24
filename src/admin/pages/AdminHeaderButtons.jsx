@@ -1,6 +1,6 @@
 // src/admin/pages/AdminHeaderButtons.jsx
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useAdmin } from '../contexts/AdminContext';
 import { 
   updateHeaderButtonsConfig, 
@@ -195,7 +195,7 @@ const AdminHeaderButtons = () => {
 
         {/* Save/Reset Buttons */}
         {hasUnsavedChanges && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-6 flex space-x-4"
@@ -212,13 +212,13 @@ const AdminHeaderButtons = () => {
             >
               Descartar Alterações
             </button>
-          </motion.div>
+          </Motion.div>
         )}
 
         {/* Buttons Configuration */}
         <div className="space-y-6">
           {buttonsList.map((button, index) => (
-            <motion.div
+            <Motion.div
               key={button.key}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -301,7 +301,7 @@ const AdminHeaderButtons = () => {
                   </span>
                 </div>
               </div>
-            </motion.div>
+            </Motion.div>
           ))}
         </div>
 

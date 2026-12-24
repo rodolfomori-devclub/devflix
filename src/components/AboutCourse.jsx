@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import RodolfoMoriImg from '../assets/rodolfo-mori.jpg';
 
 const AboutCourse = ({ aboutData, homeButtons, basePath = '' }) => {
@@ -49,7 +49,7 @@ Com uma metodologia direta ao ponto, suporte 7 dias por semana, mentorias ao viv
       <div className="container-custom">
         <div className="flex flex-col md:flex-row gap-10">
           <div className="md:w-2/3">
-            <motion.h2
+            <Motion.h2
               className="section-header mb-6"
               initial={{ opacity: 0, x: -20 }}
               whileInView={{ opacity: 1, x: 0 }}
@@ -57,8 +57,8 @@ Com uma metodologia direta ao ponto, suporte 7 dias por semana, mentorias ao viv
               transition={{ duration: 0.5 }}
             >
               {data.courseTitle}
-            </motion.h2>
-            <motion.div
+            </Motion.h2>
+            <Motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -72,10 +72,10 @@ Com uma metodologia direta ao ponto, suporte 7 dias por semana, mentorias ao viv
                   {data.additionalDescription}
                 </p>
               )}
-            </motion.div>
+            </Motion.div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
-              <motion.div
+              <Motion.div
                 className="bg-netflix-black p-4 rounded-md"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -98,9 +98,9 @@ Com uma metodologia direta ao ponto, suporte 7 dias por semana, mentorias ao viv
                     {buttons.whatsapp.text || "Entre no Grupo VIP do WhatsApp"}
                   </a>
                 )}
-              </motion.div>
+              </Motion.div>
               
-              <motion.div
+              <Motion.div
                 className="bg-netflix-black p-4 rounded-md"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -123,11 +123,11 @@ Com uma metodologia direta ao ponto, suporte 7 dias por semana, mentorias ao viv
                     {buttons.secondary.text || "Materiais de Apoio"}
                   </a>
                 )}
-              </motion.div>
+              </Motion.div>
             </div>
           </div>
 
-          <motion.div
+          <Motion.div
             className="md:w-1/3 bg-netflix-black rounded-md overflow-hidden"
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -149,7 +149,7 @@ Com uma metodologia direta ao ponto, suporte 7 dias por semana, mentorias ao viv
                 {data.instructorBio}
               </p>
             </div>
-          </motion.div>
+          </Motion.div>
         </div>
       </div>
     </section>

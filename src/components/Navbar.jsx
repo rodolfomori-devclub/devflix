@@ -1,7 +1,7 @@
 // src/components/Navbar.jsx (updated with Nossos Alunos button)
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useDevflix } from '../contexts/DevflixContext';
 import AiChatModal from './AiChatModal';
 
@@ -123,7 +123,7 @@ const Navbar = () => {
   
   return (
     <>
-      <motion.nav 
+      <Motion.nav
         className={`fixed left-0 right-0 z-40 transition-all duration-300 ${navbarPosition} ${
           scrolled ? 'bg-netflix-black/90 backdrop-blur-sm shadow-lg' : 'bg-gradient-to-b from-black/80 to-transparent'
         }`}
@@ -292,7 +292,7 @@ const Navbar = () => {
         {/* Mobile Menu */}
         <AnimatePresence>
           {menuOpen && (
-            <motion.div
+            <Motion.div
               className="md:hidden absolute top-full left-0 right-0 bg-netflix-black shadow-lg"
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
@@ -368,10 +368,10 @@ const Navbar = () => {
                   </a>
                 )}
               </div>
-            </motion.div>
+            </Motion.div>
           )}
         </AnimatePresence>
-      </motion.nav>
+      </Motion.nav>
       
       {/* Modal de Chat com IA */}
       <AiChatModal isOpen={aiModalOpen} onClose={toggleAiModal} />

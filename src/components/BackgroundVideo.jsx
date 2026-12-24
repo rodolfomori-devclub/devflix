@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 
 const BackgroundVideo = ({ videoSrc, fallbackImageSrc, children, overlay = true, darken = true }) => {
   const videoRef = useRef(null);
-  const [isLoaded, setIsLoaded] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [isVideoStarted, setIsVideoStarted] = useState(false);
 
@@ -18,10 +17,6 @@ const BackgroundVideo = ({ videoSrc, fallbackImageSrc, children, overlay = true,
       if (!videoElement) return;
       
       // Add event listeners
-      const handleCanPlay = () => {
-        setIsLoaded(true);
-      };
-      
       const handlePlaying = () => {
         setIsVideoStarted(true);
       };
@@ -31,7 +26,6 @@ const BackgroundVideo = ({ videoSrc, fallbackImageSrc, children, overlay = true,
         setHasError(true);
       };
       
-      videoElement.addEventListener('canplay', handleCanPlay);
       videoElement.addEventListener('playing', handlePlaying);
       videoElement.addEventListener('error', handleError);
       
@@ -43,7 +37,6 @@ const BackgroundVideo = ({ videoSrc, fallbackImageSrc, children, overlay = true,
       
       return () => {
         if (videoElement) {
-          videoElement.removeEventListener('canplay', handleCanPlay);
           videoElement.removeEventListener('playing', handlePlaying);
           videoElement.removeEventListener('error', handleError);
         }

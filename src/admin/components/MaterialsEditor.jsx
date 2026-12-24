@@ -367,8 +367,8 @@ const MaterialsEditor = () => {
       });
 
       // Filtrar apenas os uploads bem-sucedidos
-      const successfulUploads = results.filter(r => !r.error);
-      const failedUploads = results.filter(r => r.error);
+      const successfulUploads = results.filter(r => 'url' in r);
+      const failedUploads = results.filter(r => 'error' in r);
 
       // Adicionar cada arquivo como material
       for (const upload of successfulUploads) {

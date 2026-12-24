@@ -137,5 +137,5 @@ export const getLocalVideos = async () => {
     //   .then(response => response.json());
     
     // For demonstration, we'll return the mock data
-    return mockResponse.files;
+    return mockResponse.files.map(file => ({ ...file, path: directory.replace(/\/$/, '') + '/' + file.name }));
   };

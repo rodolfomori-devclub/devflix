@@ -13,7 +13,7 @@ class EventBus {
     this.events = new Map();
     this.eventHistory = [];
     this.maxHistorySize = 100;
-    this.debugMode = process.env.NODE_ENV === 'development';
+    this.debugMode = import.meta.env.DEV;
   }
 
   /**

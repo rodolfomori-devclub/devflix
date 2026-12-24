@@ -39,6 +39,7 @@ app.use((req, res) => {
 
 // Error handler
 app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
   console.error('Server error:', err);
   res.status(500).json({ error: 'Internal server error' });
 });

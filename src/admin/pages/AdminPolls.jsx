@@ -1,6 +1,6 @@
 // src/admin/pages/AdminPolls.jsx
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useAdmin } from '../contexts/AdminContext';
 import {
   getPolls,
@@ -292,7 +292,7 @@ const AdminPolls = () => {
               const totalVotes = getTotalVotes(poll);
 
               return (
-                <motion.div
+                <Motion.div
                   key={poll.id}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -399,7 +399,7 @@ const AdminPolls = () => {
                       {Object.keys(poll.voters || {}).length} participantes
                     </span>
                   </div>
-                </motion.div>
+                </Motion.div>
               );
             })}
           </div>
@@ -409,14 +409,14 @@ const AdminPolls = () => {
       {/* Modal Criar/Editar Enquete */}
       <AnimatePresence>
         {showModal && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
             onClick={closeModal}
           >
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -549,8 +549,8 @@ const AdminPolls = () => {
                   )}
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

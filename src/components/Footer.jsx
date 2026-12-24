@@ -1,6 +1,6 @@
 // src/components/Footer.jsx - Premium 2026 Footer
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 const Footer = () => {
 
@@ -65,7 +65,7 @@ const Footer = () => {
         {/* Main footer content */}
         <div className="flex flex-col lg:flex-row justify-between items-start gap-12 mb-12">
           {/* Brand section */}
-          <motion.div
+          <Motion.div
             className="flex-shrink-0"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -92,10 +92,10 @@ const Footer = () => {
               Transformando vidas atraves da programacao.
               Sua jornada para o sucesso comeca aqui.
             </p>
-          </motion.div>
+          </Motion.div>
 
           {/* Links section */}
-          <motion.div
+          <Motion.div
             className="flex flex-wrap gap-12"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -143,10 +143,10 @@ const Footer = () => {
                 ))}
               </ul>
             </div>
-          </motion.div>
+          </Motion.div>
 
           {/* Social links */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -179,11 +179,11 @@ const Footer = () => {
                 </a>
               ))}
             </div>
-          </motion.div>
+          </Motion.div>
         </div>
 
         {/* Bottom section */}
-        <motion.div
+        <Motion.div
           className="pt-8 flex flex-col md:flex-row justify-between items-center gap-4"
           style={{
             borderTop: '1px solid rgba(255, 255, 255, 0.05)',
@@ -199,7 +199,7 @@ const Footer = () => {
           <p className="text-gray-600 text-xs flex items-center gap-2">
             Feito com <span className="text-netflix-red">❤️</span> para programadores
           </p>
-        </motion.div>
+        </Motion.div>
       </div>
     </footer>
   );

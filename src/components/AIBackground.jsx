@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 
 const AIBackground = ({ children }) => {
   const canvasRef = useRef(null);
@@ -13,7 +13,6 @@ const AIBackground = ({ children }) => {
     canvas.height = window.innerHeight;
 
     const particles = [];
-    const connections = [];
     const particleCount = 50;
 
     class Particle {
@@ -106,7 +105,7 @@ const AIBackground = ({ children }) => {
       {/* Matrix Rain Effect */}
       <div className="matrix-rain">
         {[...Array(20)].map((_, i) => (
-          <motion.div
+          <Motion.div
             key={i}
             className="matrix-column"
             style={{
@@ -118,7 +117,7 @@ const AIBackground = ({ children }) => {
             {[...Array(30)].map((_, j) => (
               <div key={j}>{Math.random() > 0.5 ? '1' : '0'}</div>
             ))}
-          </motion.div>
+          </Motion.div>
         ))}
       </div>
 
@@ -131,7 +130,7 @@ const AIBackground = ({ children }) => {
       {/* Quantum Particles */}
       <div className="quantum-particles">
         {[...Array(10)].map((_, i) => (
-          <motion.div
+          <Motion.div
             key={i}
             className="particle"
             style={{
@@ -145,7 +144,7 @@ const AIBackground = ({ children }) => {
 
       {/* Data Streams */}
       {[...Array(5)].map((_, i) => (
-        <motion.div
+        <Motion.div
           key={i}
           className="data-stream"
           style={{

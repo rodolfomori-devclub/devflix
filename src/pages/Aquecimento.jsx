@@ -1,11 +1,11 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect, useCallback } from 'react';
 import { useDevflix } from '../contexts/DevflixContext';
 import { getScheduleStartData, getPolls } from '../firebase/firebaseService';
 import PromoBanner from '../components/PromoBanner';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
 import Poll from '../components/Poll';
-import { getVideoThumbnail, isGumletUrl, buildGumletThumbnailUrl } from '../utils/videoUtils';
+import { getVideoThumbnail, buildGumletThumbnailUrl } from '../utils/videoUtils';
 
 // Helper para obter thumbnail (suporta Gumlet com collectionId/assetId)
 const getThumbnailUrl = (item) => {
@@ -297,28 +297,28 @@ const Aquecimento = () => {
       <div className="container-custom pt-24">
         {/* Header */}
         <div className="text-center mb-16">
-          <motion.h1
+          <Motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             className="text-5xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-netflix-red to-red-400 bg-clip-text text-transparent"
           >
             Comece por AQUI
-          </motion.h1>
-          <motion.p
+          </Motion.h1>
+          <Motion.p
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
             className="text-xl text-gray-300 max-w-2xl mx-auto"
           >
             Siga este roteiro para começar sua jornada da melhor forma
-          </motion.p>
+          </Motion.p>
         </div>
 
         {/* Trilha Premium */}
         <div className="max-w-4xl mx-auto">
           <div className="space-y-8">
             {startMapData.map((item, index) => (
-              <motion.div
+              <Motion.div
                 key={item.id}
                 initial={{ opacity: 0, y: 40 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -384,9 +384,9 @@ const Aquecimento = () => {
                               loading="lazy"
                               onError={(e) => {
                                 // Fallback para hqdefault se maxresdefault não existir (YouTube)
-                                if (e.target.src.includes('maxresdefault')) {
-                                  e.target.onerror = null;
-                                  e.target.src = e.target.src.replace('maxresdefault', 'hqdefault');
+                                if (e.currentTarget.src.includes('maxresdefault')) {
+                                  e.currentTarget.onerror = null;
+                                  e.currentTarget.src = e.currentTarget.src.replace('maxresdefault', 'hqdefault');
                                 }
                               }}
                             />
@@ -494,7 +494,7 @@ const Aquecimento = () => {
                     </div>
                   </div>
                 )}
-              </motion.div>
+              </Motion.div>
             ))}
           </div>
         </div>
@@ -548,14 +548,14 @@ const Aquecimento = () => {
       {/* Challenge Modal */}
       <AnimatePresence>
         {challengeModal.isOpen && challengeModal.gift && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
           >
             {/* Overlay */}
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -564,7 +564,7 @@ const Aquecimento = () => {
             />
 
             {/* Modal Content */}
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -585,14 +585,14 @@ const Aquecimento = () => {
               {/* Header com animação de brilho */}
               <div className="relative bg-gradient-to-r from-yellow-600 via-amber-500 to-yellow-600 p-6 text-center overflow-hidden">
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
-                <motion.div
+                <Motion.div
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ delay: 0.2, type: 'spring', damping: 10 }}
                   className="text-6xl mb-2"
                 >
                   🔒
-                </motion.div>
+                </Motion.div>
                 <h3 className="text-2xl font-bold text-white">
                   Desbloqueie seu presente!
                 </h3>
@@ -620,7 +620,7 @@ const Aquecimento = () => {
                 </div>
 
                 {/* Botão de ação */}
-                <motion.button
+                <Motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => completeChallenge(challengeModal.gift)}
@@ -633,15 +633,15 @@ const Aquecimento = () => {
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
                   </svg>
-                </motion.button>
+                </Motion.button>
 
                 {/* Nota explicativa */}
                 <p className="mt-4 text-gray-500 text-sm">
                   Ao clicar, o link será aberto em uma nova aba e seu presente será desbloqueado automaticamente.
                 </p>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

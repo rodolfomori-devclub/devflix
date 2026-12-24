@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { isYouTubeUrl, getYouTubeEmbedUrl, getYouTubeThumbnail, isDirectVideoUrl } from '../../utils/videoUtils';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { isYouTubeUrl, getYouTubeEmbedUrl, isDirectVideoUrl } from '../../utils/videoUtils';
 
 const BannerPreview = () => {
   const location = useLocation();
@@ -117,7 +117,7 @@ const BannerPreview = () => {
       {/* Banner Component */}
       <AnimatePresence>
         {isVisible && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -156,7 +156,7 @@ const BannerPreview = () => {
 
 
             {/* Content */}
-            <motion.div
+            <Motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.2, duration: 0.3 }}
@@ -265,7 +265,7 @@ const BannerPreview = () => {
 
               {/* CTA Button (optional) */}
               {bannerData.buttonText && (
-                <motion.button
+                <Motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={handleButtonClick}
@@ -276,7 +276,7 @@ const BannerPreview = () => {
                   }}
                 >
                   {bannerData.buttonText}
-                </motion.button>
+                </Motion.button>
               )}
 
               {/* Skip Text */}
@@ -288,8 +288,8 @@ const BannerPreview = () => {
                   Pular →
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

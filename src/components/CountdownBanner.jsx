@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useDevflix } from '../contexts/DevflixContext';
 
 const CountdownBanner = () => {
@@ -28,7 +28,7 @@ const CountdownBanner = () => {
 
     const calculateTimeLeft = () => {
       const now = new Date();
-      const difference = targetDate - now;
+      const difference = targetDate.getTime() - now.getTime();
 
       if (difference <= 0) {
         setIsVisible(false);
@@ -61,7 +61,7 @@ const CountdownBanner = () => {
 
   return (
     <AnimatePresence>
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0, y: -20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
@@ -128,7 +128,7 @@ const CountdownBanner = () => {
             </a>
           </div>
         </div>
-      </motion.div>
+      </Motion.div>
     </AnimatePresence>
   );
 };

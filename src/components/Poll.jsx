@@ -1,6 +1,6 @@
 // src/components/Poll.jsx
 import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { votePoll, subscribeToPoll } from '../firebase/firebaseService';
 
 // Gerar ou obter ID do visitante do localStorage
@@ -95,7 +95,7 @@ const Poll = ({ poll }) => {
   if (!currentPoll || !currentPoll.enabled) return null;
 
   return (
-    <motion.div
+    <Motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="mt-6 p-5 bg-gradient-to-br from-gray-800/80 to-gray-900/80 rounded-xl border border-gray-700/50 backdrop-blur-sm"
@@ -117,7 +117,7 @@ const Poll = ({ poll }) => {
           const isWinning = winningOption === option.id && totalVotes > 0;
 
           return (
-            <motion.button
+            <Motion.button
               key={option.id}
               onClick={() => handleVote(option.id)}
               disabled={isVoting}
@@ -134,7 +134,7 @@ const Poll = ({ poll }) => {
 
               {/* Barra de progresso - só mostra após votar */}
               {hasVoted && (
-                <motion.div
+                <Motion.div
                   initial={{ width: 0 }}
                   animate={{ width: `${percentage}%` }}
                   transition={{ duration: 0.5, ease: 'easeOut' }}
@@ -160,7 +160,7 @@ const Poll = ({ poll }) => {
                     }`}
                   >
                     {isSelected && (
-                      <motion.svg
+                      <Motion.svg
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         className="w-3 h-3 text-white"
@@ -174,7 +174,7 @@ const Poll = ({ poll }) => {
                           strokeWidth="3"
                           d="M5 13l4 4L19 7"
                         />
-                      </motion.svg>
+                      </Motion.svg>
                     )}
                   </div>
 
@@ -202,7 +202,7 @@ const Poll = ({ poll }) => {
                   </span>
                 )}
               </div>
-            </motion.button>
+            </Motion.button>
           );
         })}
       </div>
@@ -210,7 +210,7 @@ const Poll = ({ poll }) => {
       {/* Mensagem de voto */}
       <AnimatePresence>
         {hasVoted && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
@@ -220,10 +220,10 @@ const Poll = ({ poll }) => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
             </svg>
             <span>Seu voto foi registrado! Voce pode mudar seu voto a qualquer momento.</span>
-          </motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </Motion.div>
   );
 };
 

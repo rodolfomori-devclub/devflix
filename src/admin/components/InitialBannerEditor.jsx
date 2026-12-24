@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useAdmin } from '../contexts/AdminContext';
-import { isYouTubeUrl, getYouTubeEmbedUrl, getYouTubeThumbnail, isDirectVideoUrl } from '../../utils/videoUtils';
+import { isYouTubeUrl, getYouTubeEmbedUrl, isDirectVideoUrl } from '../../utils/videoUtils';
 
 const InitialBannerEditor = () => {
   const { currentDevflix, updateInitialBanner } = useAdmin();
@@ -258,7 +258,7 @@ const InitialBannerEditor = () => {
                 src={bannerData.image} 
                 alt="Preview" 
                 className="mt-2 h-32 object-cover rounded"
-                onError={(e) => e.target.style.display = 'none'}
+                onError={(e) => e.currentTarget.style.display = 'none'}
               />
             )}
           </div>
@@ -436,7 +436,7 @@ const InitialBannerEditor = () => {
       {/* Inline Preview Modal */}
       <AnimatePresence>
         {showInlinePreview && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -475,7 +475,7 @@ const InitialBannerEditor = () => {
 
 
             {/* Content */}
-            <motion.div
+            <Motion.div
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: 0.2, duration: 0.3 }}
@@ -574,7 +574,7 @@ const InitialBannerEditor = () => {
 
               {/* CTA Button (optional) */}
               {bannerData.buttonText && (
-                <motion.button
+                <Motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => alert(`Botão clicado! Link: ${bannerData.buttonLink || 'Sem link'}`)}
@@ -585,7 +585,7 @@ const InitialBannerEditor = () => {
                   }}
                 >
                   {bannerData.buttonText}
-                </motion.button>
+                </Motion.button>
               )}
 
               {/* Skip Text */}
@@ -597,8 +597,8 @@ const InitialBannerEditor = () => {
                   Pular →
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
 import { useDevflix } from '../contexts/DevflixContext';
 import { getScheduleData } from '../firebase/firebaseService';
@@ -124,21 +124,21 @@ const EventSchedule = () => {
       <div className="container-custom">
         {/* Header */}
         <div className="text-center mb-16">
-          <motion.h1
+          <Motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             className="text-5xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-netflix-red to-red-400 bg-clip-text text-transparent"
           >
             Cronograma do Evento
-          </motion.h1>
-          <motion.p
+          </Motion.h1>
+          <Motion.p
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
             className="text-xl text-gray-300 max-w-2xl mx-auto"
           >
             4 dias intensivos de aprendizado prático em desenvolvimento web
-          </motion.p>
+          </Motion.p>
         </div>
 
         {/* Schedule Content */}
@@ -172,7 +172,7 @@ const EventSchedule = () => {
             </div>
 
             {/* Selected Day Content */}
-            <motion.div
+            <Motion.div
               key={selectedDay}
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
@@ -202,7 +202,7 @@ const EventSchedule = () => {
               {/* Classes */}
               <div className="bg-netflix-dark rounded-b-2xl overflow-hidden">
                 {scheduleData[selectedDay].classes.map((classItem, index) => (
-                  <motion.div
+                  <Motion.div
                     key={classItem.id}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -229,7 +229,7 @@ const EventSchedule = () => {
                                 alt={classItem.title}
                                 className="w-full h-full object-cover"
                                 onError={(e) => {
-                                  e.target.style.display = 'none';
+                                  e.currentTarget.style.display = 'none';
                                 }}
                               />
                             ) : (
@@ -281,13 +281,13 @@ const EventSchedule = () => {
                         </div>
                       </div>
                     </div>
-                  </motion.div>
+                  </Motion.div>
                 ))}
               </div>
-            </motion.div>
+            </Motion.div>
             
             {/* CTA Section */}
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, y: 30 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5 }}
@@ -298,7 +298,7 @@ const EventSchedule = () => {
               <button className="px-8 py-4 bg-white text-netflix-red font-bold rounded-lg hover:bg-gray-100 transition-colors">
                 Configurar Lembretes
               </button>
-            </motion.div>
+            </Motion.div>
           </>
       </div>
     </div>

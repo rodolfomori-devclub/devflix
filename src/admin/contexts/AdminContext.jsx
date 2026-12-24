@@ -1,9 +1,6 @@
 // src/admin/contexts/AdminContext.jsx (com duplicação)
 import { createContext, useContext, useState, useEffect } from 'react';
-import { 
-  generateId, 
-  getDefaultDevflix
-} from '../utils/adminHelpers';
+import { generateId } from '../utils/adminHelpers';
 import { 
   getAllDevflixInstances, 
   getDevflixById, 
@@ -23,7 +20,7 @@ import {
 } from '../../firebase/firebaseService';
 
 // Cria o contexto
-const AdminContext = createContext();
+const AdminContext = createContext(undefined);
 
 // Provider Component
 export const AdminProvider = ({ children }) => {

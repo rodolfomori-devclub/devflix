@@ -1,5 +1,5 @@
 // src/pages/Materiais.jsx (updated with WhatsApp button)
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useDevflix } from '../contexts/DevflixContext';
 import PromoBanner from '../components/PromoBanner';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
@@ -72,7 +72,6 @@ const Materiais = () => {
     isLoading,
     error,
     path,
-    currentDevflix
   } = useDevflix();
 
   // Usa o path do contexto para garantir consistência nas rotas
@@ -98,11 +97,6 @@ const Materiais = () => {
       links: classMaterials ? classMaterials.items : []
     };
   });
-  
-  // Function to determine if a link is external
-  const isExternalLink = (url) => {
-    return url && (url.startsWith('http://') || url.startsWith('https://'));
-  };
   
   if (isLoading) {
     return (
@@ -145,7 +139,7 @@ const Materiais = () => {
       <FloatingWhatsAppButton />
       
       <div className="container-custom pt-24">
-        <motion.div 
+        <Motion.div
           className="max-w-4xl mx-auto"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -169,7 +163,7 @@ const Materiais = () => {
           </p>
           
           {materiaisAulas.map((aula, index) => (
-            <motion.div 
+            <Motion.div
               key={aula.id}
               className="bg-netflix-dark rounded-lg p-6 mb-8 shadow-lg"
               initial={{ opacity: 0, y: 20 }}
@@ -181,7 +175,7 @@ const Materiais = () => {
               {aula.links && aula.links.length > 0 ? (
                 <ul className="space-y-3">
                   {aula.links.map((link, linkIndex) => (
-                    <motion.li 
+                    <Motion.li
                       key={linkIndex}
                       initial={{ opacity: 0, x: -10 }}
                       animate={{ opacity: 1, x: 0 }}
@@ -213,7 +207,7 @@ const Materiais = () => {
                           </svg>
                         </a>
                       )}
-                    </motion.li>
+                    </Motion.li>
                   ))}
                 </ul>
               ) : (
@@ -232,7 +226,7 @@ const Materiais = () => {
                 </div>
               )}
               
-              <motion.div 
+              <Motion.div
                 className="mt-6 text-center"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -250,10 +244,10 @@ const Materiais = () => {
                   </svg>
                   Assistir Aula {aula.id}
                 </a>
-              </motion.div>
-            </motion.div>
+              </Motion.div>
+            </Motion.div>
           ))}
-        </motion.div>
+        </Motion.div>
       </div>
     </div>
   );

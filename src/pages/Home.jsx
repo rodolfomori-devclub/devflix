@@ -1,6 +1,6 @@
 // src/pages/Home.jsx with updated card buttons
-import { useState, useEffect, useMemo, memo } from 'react';
-import { motion } from 'framer-motion';
+import { useMemo, memo } from 'react';
+import { motion as Motion } from 'framer-motion';
 import CourseCard from '../components/CourseCard';
 import PromoBanner from '../components/PromoBanner';
 import BackgroundVideo from '../components/BackgroundVideo';
@@ -28,9 +28,6 @@ const Home = () => {
     headerButtonsConfig
   } = useDevflix();
 
-  // Track loading state for video/image resources
-  const [resourcesLoading, setResourcesLoading] = useState(true);
-
   // Uses the path from context to ensure consistency in routes
   const basePath = useMemo(() => path ? `/${path}` : '', [path]);
 
@@ -49,23 +46,6 @@ const Home = () => {
     secondary: { text: 'Materiais de Apoio', url: '/materiais', enabled: true },
     whatsapp: { enabled: false, text: 'Entre no Grupo VIP do WhatsApp', url: '' }
   }, [currentDevflix]);
-
-  // Class dates configuration
-  const classDates = useMemo(() => currentDevflix?.classDates || null, [currentDevflix]);
-
-  // Optimize resource loading
-  useEffect(() => {
-    // Only load essential resources first, defer others
-    const loadEssentialResources = () => {
-      // Mark resources as loaded
-      setResourcesLoading(false);
-    };
-
-    // Implement a short timeout to ensure UI is responsive
-    const timer = setTimeout(loadEssentialResources, 500); // Reduced timeout for better performance
-
-    return () => clearTimeout(timer);
-  }, []);
 
   // Function to determine if a link is external (memoized)
   const isExternalLink = useMemo(() => (url) => {
@@ -149,7 +129,7 @@ const Home = () => {
           {/* Hero Content - reduced height to make room for thumbnails */}
           <div className="flex justify-start sm:justify-end min-h-[70vh] sm:h-[65vh] container-custom flex-col pb-10 pt-4 sm:pt-20">
             <div className="max-w-3xl">
-              <motion.div
+              <Motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.7 }}
@@ -207,7 +187,7 @@ const Home = () => {
                     </a>
                   )}
                 </div>
-              </motion.div>
+              </Motion.div>
             </div>
           </div>
 
@@ -215,18 +195,18 @@ const Home = () => {
           <div className="relative z-10 -mt-16">
             <section className="pt-2 sm:pt-16 pb-8">
               <div className="container-custom">
-                <motion.h2
+                <Motion.h2
                   className="section-header mb-6"
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.5 }}
                 >
                   Em alta
-                </motion.h2>
+                </Motion.h2>
 
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
                   {classes.map((course, index) => (
-                    <motion.div
+                    <Motion.div
                       key={course.id}
                       initial={{ opacity: 0, y: 20 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -235,14 +215,13 @@ const Home = () => {
                       <MemoizedCourseCard
                         course={course}
                         basePath={basePath}
-                        classDates={classDates}
                       />
-                    </motion.div>
+                    </Motion.div>
                   ))}
                 </div>
 
                 {homeButtons.secondary.enabled && (
-                  <motion.div
+                  <Motion.div
                     className="mt-12 text-center"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -256,7 +235,7 @@ const Home = () => {
                     >
                       {homeButtons.secondary.text}
                     </a>
-                  </motion.div>
+                  </Motion.div>
                 )}
               </div>
             </section>
@@ -269,7 +248,7 @@ const Home = () => {
         <section className="py-16 bg-gradient-to-r from-netflix-red to-red-800">
           <div className="container-custom">
             <div className="text-center">
-              <motion.h2
+              <Motion.h2
                 className="text-4xl md:text-5xl font-bold mb-4"
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -277,8 +256,8 @@ const Home = () => {
                 transition={{ duration: 0.5 }}
               >
                 📅 Cronograma Completo
-              </motion.h2>
-              <motion.p
+              </Motion.h2>
+              <Motion.p
                 className="text-xl mb-8 opacity-90"
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -286,8 +265,8 @@ const Home = () => {
                 transition={{ duration: 0.5, delay: 0.1 }}
               >
                 Veja todas as aulas organizadas por dia da semana
-              </motion.p>
-              <motion.div
+              </Motion.p>
+              <Motion.div
                 initial={{ opacity: 0, scale: 0.9 }}
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
@@ -302,8 +281,8 @@ const Home = () => {
                   </svg>
                   Ver Cronograma Completo
                 </a>
-              </motion.div>
-              <motion.div
+              </Motion.div>
+              <Motion.div
                 className="mt-6 flex justify-center space-x-4 text-sm opacity-80"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -313,7 +292,7 @@ const Home = () => {
                 <span>📍 4 Aulas Principais</span>
                 <span>⭐ 1 Aula Bônus</span>
                 <span>🎯 Horários Detalhados</span>
-              </motion.div>
+              </Motion.div>
             </div>
           </div>
         </section>

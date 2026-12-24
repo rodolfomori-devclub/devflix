@@ -149,7 +149,7 @@ class CacheService {
               (now - cacheData.timestamp) > cacheData.ttl) {
             sessionStorage.removeItem(key);
           }
-        } catch (error) {
+        } catch {
           // Se não conseguir parsear, remover
           sessionStorage.removeItem(key);
         }
@@ -247,8 +247,8 @@ class CacheService {
       setTimeout(() => {
         localStorage.removeItem(broadcastKey);
       }, 100);
-    } catch (error) {
-      // Ignorar erros de broadcast
+    } catch {
+      return false;
     }
   }
 
@@ -277,7 +277,7 @@ class CacheService {
         } else {
           valid++;
         }
-      } catch (error) {
+      } catch {
         expired++;
       }
     });

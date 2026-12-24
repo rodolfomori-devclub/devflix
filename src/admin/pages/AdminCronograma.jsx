@@ -1,6 +1,6 @@
 // src/admin/pages/AdminCronograma.jsx
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 import { useAdmin } from '../contexts/AdminContext';
 import {
   getCronogramaDescriptions,
@@ -317,7 +317,7 @@ const AdminCronograma = () => {
 
         {/* Botões de Salvar/Descartar */}
         {hasUnsavedChanges && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-6 flex gap-4 sticky top-0 z-10 bg-netflix-black py-4"
@@ -348,7 +348,7 @@ const AdminCronograma = () => {
             >
               Descartar Alterações
             </button>
-          </motion.div>
+          </Motion.div>
         )}
 
         {/* Lista de Aulas */}
@@ -361,7 +361,7 @@ const AdminCronograma = () => {
             const isEditingDate = editingDateId === classId;
 
             return (
-              <motion.div
+              <Motion.div
                 key={classItem.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -506,7 +506,7 @@ const AdminCronograma = () => {
                     </div>
                   </div>
                 </div>
-              </motion.div>
+              </Motion.div>
             );
           })}
         </div>
@@ -579,14 +579,14 @@ const AdminCronograma = () => {
       {/* Modal Adicionar Aula */}
       <AnimatePresence>
         {showAddModal && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
             onClick={() => setShowAddModal(false)}
           >
-            <motion.div
+            <Motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -649,8 +649,8 @@ const AdminCronograma = () => {
                   Adicionar
                 </button>
               </div>
-            </motion.div>
-          </motion.div>
+            </Motion.div>
+          </Motion.div>
         )}
       </AnimatePresence>
     </div>

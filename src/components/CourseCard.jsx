@@ -1,40 +1,12 @@
 // src/components/CourseCard.jsx - Premium 2025 Design
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion as Motion, AnimatePresence } from "framer-motion";
 import {
   getVideoThumbnail,
   buildGumletThumbnailUrl,
 } from "../utils/videoUtils";
 
-// Formatar data para exibição curta
-const formatClassDate = (isoDate) => {
-  if (!isoDate) return null;
-  const date = new Date(isoDate);
-  const weekdays = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
-  const day = date.getDate().toString().padStart(2, "0");
-  const month = (date.getMonth() + 1).toString().padStart(2, "0");
-  const hours = date.getHours().toString().padStart(2, "0");
-  const minutes = date.getMinutes().toString().padStart(2, "0");
-  return {
-    weekday: weekdays[date.getDay()],
-    date: `${day}/${month}`,
-    time: `${hours}:${minutes}`,
-  };
-};
-
-// Mapear ID da aula para a chave de data correspondente
-const getClassDateKey = (classId) => {
-  const mapping = {
-    1: "aula1",
-    2: "aula2",
-    3: "aula3",
-    4: "aula4",
-    5: "aulaBonus", // Aula bônus como aula 5
-  };
-  return mapping[classId];
-};
-
-const CourseCard = ({ course, basePath = "", classDates = null }) => {
+const CourseCard = ({ course, basePath = "" }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [imageError, setImageError] = useState(false);
 
@@ -83,18 +55,8 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
   const currentImage =
     imageError && fallbackImage ? fallbackImage : imageSource;
 
-  // Obter a data da aula baseado no ID
-  const getClassDate = () => {
-    if (!classDates) return null;
-    const dateKey = getClassDateKey(course.id);
-    if (!dateKey || !classDates[dateKey]) return null;
-    return formatClassDate(classDates[dateKey]);
-  };
-
-  const classDate = getClassDate();
-
   return (
-    <motion.div
+    <Motion.div
       className="course-card group relative"
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
@@ -105,7 +67,7 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
       {/* Glow effect on hover */}
       <AnimatePresence>
         {isHovered && (
-          <motion.div
+          <Motion.div
             className="absolute -inset-1 rounded-2xl -z-10"
             style={{
               background:
@@ -123,7 +85,7 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
       <div className="relative overflow-hidden rounded-2xl">
         {/* Thumbnail Image */}
         {currentImage ? (
-          <motion.img
+          <Motion.img
             src={currentImage}
             alt={`Capa da ${course.title}`}
             className="course-card-image w-full aspect-video object-cover"
@@ -134,8 +96,8 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
             transition={{ duration: 0.4 }}
             onError={(e) => {
               // Fallback para hqdefault se maxresdefault não existir
-              if (e.target.src.includes("maxresdefault")) {
-                e.target.src = e.target.src.replace(
+              if (e.currentTarget.src.includes("maxresdefault")) {
+                e.currentTarget.src = e.currentTarget.src.replace(
                   "maxresdefault",
                   "hqdefault",
                 );
@@ -145,7 +107,7 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
             }}
           />
         ) : (
-          <motion.div
+          <Motion.div
             className="course-card-image w-full aspect-video bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center"
             animate={{
               scale: isHovered ? 1.08 : 1,
@@ -160,7 +122,7 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
             >
               <path d="M8 5v14l11-7z" />
             </svg>
-          </motion.div>
+          </Motion.div>
         )}
 
         {/* Premium badge with date */}
@@ -175,23 +137,10 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
           >
             AULA {course.id}
           </div>
-          {/* {classDate && (
-            <div
-              className="px-2 py-1.5 rounded-lg font-display text-xs text-white backdrop-blur-sm flex items-center gap-1"
-              style={{
-                background: 'rgba(0, 0, 0, 0.7)',
-              }}
-            >
-              <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span>{classDate.weekday} {classDate.date} às {classDate.time}</span>
-            </div>
-          )} */}
         </div>
 
         {/* Play button indicator */}
-        <motion.div
+        <Motion.div
           className="absolute inset-0 flex items-center justify-center pointer-events-none"
           animate={{
             opacity: isHovered ? 1 : 0,
@@ -214,10 +163,10 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
               <path d="M8 5v14l11-7z" />
             </svg>
           </div>
-        </motion.div>
+        </Motion.div>
 
         {/* Overlay Content */}
-        <motion.div
+        <Motion.div
           className="absolute inset-0 flex flex-col justify-end p-5"
           style={{
             background:
@@ -228,25 +177,25 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
           }}
           transition={{ duration: 0.3 }}
         >
-          <motion.h3
+          <Motion.h3
             className="font-display font-bold text-lg mb-2 text-white"
             animate={{ y: isHovered ? 0 : 10 }}
             transition={{ duration: 0.3 }}
           >
             {course.title}
-          </motion.h3>
+          </Motion.h3>
 
           {course.description && (
-            <motion.p
+            <Motion.p
               className="text-sm text-gray-300 mb-4 line-clamp-2"
               animate={{ y: isHovered ? 0 : 10, opacity: isHovered ? 1 : 0 }}
               transition={{ duration: 0.3, delay: 0.05 }}
             >
               {course.description}
-            </motion.p>
+            </Motion.p>
           )}
 
-          <motion.a
+          <Motion.a
             href={course.videoLink || `${basePath}/aula/${course.id}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -273,8 +222,8 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
               <path d="M8 5v14l11-7z" />
             </svg>
             <span className="relative z-10">Assistir Agora</span>
-          </motion.a>
-        </motion.div>
+          </Motion.a>
+        </Motion.div>
       </div>
 
       {/* Mobile info - always visible */}
@@ -302,7 +251,7 @@ const CourseCard = ({ course, basePath = "", classDates = null }) => {
           Assistir Agora
         </a>
       </div>
-    </motion.div>
+    </Motion.div>
   );
 };
 

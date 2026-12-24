@@ -1,9 +1,9 @@
 // src/admin/pages/AdminSettings.jsx (updated)
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useAdmin } from '../contexts/AdminContext';
 
 const AdminSettings = () => {
-  const { isLoading, currentDevflix, updateDevflixInstance } = useAdmin();
+  const { isLoading } = useAdmin();
   
   // Efeito para scroll para o topo ao montar
   useEffect(() => {

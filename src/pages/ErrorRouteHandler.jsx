@@ -11,14 +11,14 @@ const ErrorRouteHandler = () => {
   const [searchParams] = useSearchParams();
   const [errorProps, setErrorProps] = useState({
     message: "Página não encontrada",
-    code: "404",
+    code: 404,
     showHomeLink: true
   });
   
   useEffect(() => {
     // Extrair mensagem e código dos parâmetros de URL
     const message = searchParams.get('message') || "Página não encontrada";
-    const code = searchParams.get('code') || "404";
+    const code = Number(searchParams.get('code')) || 404;
     const showHomeLink = searchParams.get('showHomeLink') !== 'false';
     
     setErrorProps({ message, code, showHomeLink });

@@ -1,6 +1,6 @@
 // src/components/Loading.jsx - Premium 2025 loading component
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 
 const Loading = () => {
   const [loadingProgress, setLoadingProgress] = useState(0);
@@ -32,7 +32,7 @@ const Loading = () => {
   return (
     <AnimatePresence>
       {isVisible && (
-        <motion.div
+        <Motion.div
           className="fixed inset-0 flex flex-col items-center justify-center z-50"
           style={{
             background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 50%, #0a0a0a 100%)',
@@ -45,7 +45,7 @@ const Loading = () => {
           {/* Animated background particles */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
             {[...Array(20)].map((_, i) => (
-              <motion.div
+              <Motion.div
                 key={i}
                 className="absolute w-1 h-1 bg-netflix-red/30 rounded-full"
                 style={{
@@ -70,7 +70,7 @@ const Loading = () => {
           {/* Logo with premium glow effect */}
           <div className="mb-12 relative">
             {/* Outer glow rings */}
-            <motion.div
+            <Motion.div
               className="absolute -inset-8 rounded-full"
               style={{
                 background: 'radial-gradient(circle, rgba(229, 9, 20, 0.3) 0%, transparent 70%)',
@@ -87,7 +87,7 @@ const Loading = () => {
             />
 
             {/* Inner glow */}
-            <motion.div
+            <Motion.div
               className="absolute -inset-4 rounded-full"
               style={{
                 background: 'radial-gradient(circle, rgba(229, 9, 20, 0.4) 0%, transparent 70%)',
@@ -104,7 +104,7 @@ const Loading = () => {
             />
 
             {/* Logo text with gradient */}
-            <motion.div
+            <Motion.div
               className="relative z-10"
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{
@@ -134,7 +134,7 @@ const Loading = () => {
               >
                 DEVFLIX
               </span>
-            </motion.div>
+            </Motion.div>
           </div>
 
           {/* Premium progress bar */}
@@ -146,7 +146,7 @@ const Loading = () => {
                 boxShadow: 'inset 0 1px 3px rgba(0, 0, 0, 0.3)',
               }}
             >
-              <motion.div
+              <Motion.div
                 className="h-full rounded-full relative"
                 style={{
                   background: 'linear-gradient(90deg, #E50914, #ff4d4d, #f97316)',
@@ -157,7 +157,7 @@ const Loading = () => {
                 transition={{ duration: 0.3 }}
               >
                 {/* Shimmer effect */}
-                <motion.div
+                <Motion.div
                   className="absolute inset-0"
                   style={{
                     background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent)',
@@ -169,12 +169,12 @@ const Loading = () => {
                     ease: "easeInOut"
                   }}
                 />
-              </motion.div>
+              </Motion.div>
             </div>
           </div>
 
           {/* Loading text with dots animation */}
-          <motion.div
+          <Motion.div
             className="flex items-center gap-2 text-gray-400 font-display"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -183,7 +183,7 @@ const Loading = () => {
             <span>Carregando</span>
             <span className="flex gap-1">
               {[0, 1, 2].map((i) => (
-                <motion.span
+                <Motion.span
                   key={i}
                   className="w-1.5 h-1.5 bg-netflix-red rounded-full"
                   animate={{
@@ -200,8 +200,8 @@ const Loading = () => {
               ))}
             </span>
             <span className="text-white/60 ml-2 tabular-nums">{Math.round(loadingProgress)}%</span>
-          </motion.div>
-        </motion.div>
+          </Motion.div>
+        </Motion.div>
       )}
     </AnimatePresence>
   );

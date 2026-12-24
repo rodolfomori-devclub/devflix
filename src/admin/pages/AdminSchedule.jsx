@@ -1,48 +1,11 @@
 // src/admin/pages/AdminSchedule.jsx
 import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useAdmin } from '../contexts/AdminContext';
 import {
   updateScheduleStartData,
   getScheduleStartData
 } from '../../firebase/firebaseService';
-
-// Função para extrair ID do YouTube e gerar URL embed
-const getYouTubeEmbedUrl = (url) => {
-  if (!url) return null;
-  
-  console.log('Admin - Processing URL:', url);
-  
-  // Se já é uma URL de embed, retorna como está
-  if (url.includes('youtube.com/embed/')) {
-    console.log('Admin - Already embed URL:', url);
-    return url;
-  }
-  
-  // Extrair ID do YouTube de diferentes formatos de URL
-  let videoId = null;
-  
-  // https://www.youtube.com/watch?v=VIDEO_ID
-  if (url.includes('youtube.com/watch?v=')) {
-    videoId = url.split('v=')[1]?.split('&')[0];
-    console.log('Admin - Extracted ID from watch URL:', videoId);
-  }
-  // https://youtu.be/VIDEO_ID
-  else if (url.includes('youtu.be/')) {
-    videoId = url.split('youtu.be/')[1]?.split('?')[0];
-    console.log('Admin - Extracted ID from short URL:', videoId);
-  }
-  
-  // Se encontrou o ID, cria URL embed
-  if (videoId) {
-    const embedUrl = `https://www.youtube.com/embed/${videoId}`;
-    console.log('Admin - Generated embed URL:', embedUrl);
-    return embedUrl;
-  }
-  
-  console.log('Admin - Could not process URL, returning original:', url);
-  return url; // Retorna URL original se não conseguir processar
-};
 
 const AdminSchedule = () => {
   const { currentDevflix } = useAdmin();
@@ -337,7 +300,7 @@ const AdminSchedule = () => {
 
         {/* Save/Reset Buttons */}
         {hasUnsavedChanges && (
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             className="mb-6 flex space-x-4"
@@ -354,7 +317,7 @@ const AdminSchedule = () => {
             >
               Descartar Alterações
             </button>
-          </motion.div>
+          </Motion.div>
         )}
 
         {/* Start Map Editor */}
@@ -374,7 +337,7 @@ const AdminSchedule = () => {
             </div>
             
             {startMapData.map((item, index) => (
-              <motion.div
+              <Motion.div
                 key={item.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -506,7 +469,7 @@ const AdminSchedule = () => {
                               alt="Thumbnail preview"
                               className="w-48 aspect-video object-cover rounded"
                               onError={(e) => {
-                                e.target.style.display = 'none';
+                                e.currentTarget.style.display = 'none';
                               }}
                             />
                             <p className="text-green-400 text-xs mt-2">
@@ -523,7 +486,7 @@ const AdminSchedule = () => {
                       <textarea
                         value={item.description}
                         onChange={(e) => handleItemChange(item.id, 'description', e.target.value)}
-                        rows="3"
+                        rows={3}
                         className="w-full bg-gray-800 text-white border border-gray-600 rounded-lg px-4 py-2 focus:border-netflix-red focus:outline-none"
                       />
                     </div>
@@ -559,7 +522,7 @@ const AdminSchedule = () => {
                         </div>
                       ) : (
                         <div className="space-y-4">
-                          {(item.gifts || []).map((gift, giftIndex) => (
+                          {(item.gifts || []).map((gift) => (
                             <div key={gift.id} className="bg-gray-800 rounded-lg p-4 border border-gray-600">
                               {/* Header do presente */}
                               <div className="flex items-start gap-4 mb-4">
@@ -820,7 +783,7 @@ const AdminSchedule = () => {
                     </div>
                   </div>
                 )}
-              </motion.div>
+              </Motion.div>
             ))}
           </div>
         )}

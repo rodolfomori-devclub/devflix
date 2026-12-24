@@ -215,7 +215,7 @@ const HeaderLinksEditor = () => {
           title: formTitle,
           url: formUrl,
           visible: effectiveVisible,
-          order: parseInt(formOrder),
+          order: Math.trunc(formOrder),
           scheduledVisibility: effectiveScheduledVisibility
         };
       }
@@ -448,7 +448,7 @@ const HeaderLinksEditor = () => {
                     type="number"
                     min="2" // Começar após os links fixos
                     value={formOrder}
-                    onChange={(e) => setFormOrder(e.target.value)}
+                    onChange={(e) => setFormOrder(Number(e.target.value))}
                     className="w-full bg-netflix-dark border border-gray-700 rounded px-3 py-2 text-white focus:border-netflix-red focus:outline-none"
                   />
                   <p className="text-xs text-gray-500 mt-1">

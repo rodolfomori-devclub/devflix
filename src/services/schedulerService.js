@@ -109,6 +109,7 @@ class SchedulerService {
         return results;
       }
 
+      /** @type {Array<import('firebase/firestore').DocumentData & { id: string }>} */
       const instances = snapshot.docs.map(d => ({
         id: d.id,
         ...d.data()
@@ -226,6 +227,7 @@ class SchedulerService {
 
   /**
    * Relê a instância direto do Firebase para ter dados frescos
+   * @returns {Promise<(import('firebase/firestore').DocumentData & { id: string }) | null>}
    */
   async getFreshInstance(instanceId) {
     try {

@@ -6,7 +6,7 @@ import { storage } from './config';
  * Upload de um arquivo para o Firebase Storage
  * @param {File} file - Arquivo a ser enviado
  * @param {string} path - Caminho no storage (ex: 'materials/aula1/')
- * @returns {Promise<{url: string, name: string}>} - URL do arquivo e nome
+ * @returns {Promise<{url: string, name: string, type: string, path: string}>} - URL do arquivo e nome
  */
 export const uploadFile = async (file, path) => {
   try {
@@ -42,7 +42,6 @@ export const uploadFile = async (file, path) => {
  * @param {FileList|File[]} files - Lista de arquivos
  * @param {string} path - Caminho base no storage
  * @param {function} onProgress - Callback para progresso (opcional)
- * @returns {Promise<Array<{url: string, name: string, type: string}>>}
  */
 export const uploadMultipleFiles = async (files, path, onProgress = null) => {
   const results = [];

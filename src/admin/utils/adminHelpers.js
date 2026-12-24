@@ -16,14 +16,14 @@ export const saveToStorage = (data) => {
     try {
       new URL(string);
       return true;
-    } catch (_) {
+    } catch {
       return false;
     }
   };
   
   // Função para validar formato de caminho
   export const isValidPath = (path) => {
-    const pathPattern = /^[a-z0-9\-]+$/;
+    const pathPattern = /^[a-z0-9-]+$/;
     return pathPattern.test(path);
   };
   

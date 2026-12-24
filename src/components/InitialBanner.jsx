@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { isYouTubeUrl, getYouTubeEmbedUrl, getYouTubeThumbnail, isDirectVideoUrl } from '../utils/videoUtils';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { isYouTubeUrl, getYouTubeEmbedUrl, isDirectVideoUrl } from '../utils/videoUtils';
 
 const InitialBanner = ({ bannerData, instancePath }) => {
   const [isVisible, setIsVisible] = useState(false);
@@ -73,7 +73,7 @@ const InitialBanner = ({ bannerData, instancePath }) => {
 
   return (
     <AnimatePresence>
-      <motion.div
+      <Motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -117,7 +117,7 @@ const InitialBanner = ({ bannerData, instancePath }) => {
 
 
         {/* Content */}
-        <motion.div
+        <Motion.div
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ delay: 0.2, duration: 0.3 }}
@@ -226,7 +226,7 @@ const InitialBanner = ({ bannerData, instancePath }) => {
 
           {/* CTA Button (optional) */}
           {data.buttonText && (
-            <motion.button
+            <Motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               onClick={handleButtonClick}
@@ -237,7 +237,7 @@ const InitialBanner = ({ bannerData, instancePath }) => {
               }}
             >
               {data.buttonText}
-            </motion.button>
+            </Motion.button>
           )}
 
           {/* Skip Text */}
@@ -249,8 +249,8 @@ const InitialBanner = ({ bannerData, instancePath }) => {
               Pular →
             </button>
           </div>
-        </motion.div>
-      </motion.div>
+        </Motion.div>
+      </Motion.div>
     </AnimatePresence>
   );
 };

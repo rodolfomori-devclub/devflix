@@ -30,4 +30,8 @@ export default [
       ],
     },
   },
+  {
+    files: ['server/**/*.js'],
+    languageOptions: { sourceType: 'commonjs', globals: globals.node },
+  },
 ]

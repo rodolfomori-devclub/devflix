@@ -1,7 +1,7 @@
 // src/components/AiChatModal.jsx (aumentado)
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion as Motion, AnimatePresence } from 'framer-motion';
 
 // O navegador guarda o conteúdo do iframe por origem. Quem abriu a Giovanna
 // antes de um deploy continua vendo a versão antiga mesmo recarregando o
@@ -57,7 +57,7 @@ const AiChatModal = ({ isOpen, onClose }) => {
       {isOpen && (
         <div className="fixed inset-0 z-[2147483001] flex items-center justify-center sm:p-4">
           {/* Overlay/Background */}
-          <motion.div
+          <Motion.div
             className="absolute inset-0 bg-black/80"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -67,7 +67,7 @@ const AiChatModal = ({ isOpen, onClose }) => {
 
           {/* Modal Container - tela cheia no mobile, quase tela cheia no desktop,
               para o iframe da Giovanna ter altura suficiente para o card dela */}
-          <motion.div
+          <Motion.div
             ref={modalRef}
             className="relative flex flex-col bg-netflix-dark sm:rounded-lg overflow-hidden shadow-2xl w-full h-full max-w-6xl z-10"
             initial={{ opacity: 0, scale: 0.9 }}
@@ -104,7 +104,7 @@ const AiChatModal = ({ isOpen, onClose }) => {
                 loading="lazy"
               />
             </div>
-          </motion.div>
+          </Motion.div>
         </div>
       )}
     </AnimatePresence>,
