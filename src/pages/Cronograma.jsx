@@ -1,6 +1,7 @@
 // src/pages/Cronograma.jsx - Trilha visual das aulas
-import { motion } from 'framer-motion';
+import { motion as Motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
+import { toBrasilia } from '../series/schedule';
 import { useDevflix } from '../contexts/DevflixContext';
 import { getCronogramaDescriptions } from '../firebase/firebaseService';
 import PromoBanner from '../components/PromoBanner';
@@ -9,16 +10,16 @@ import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
 // Formatar data para exibição
 const formatClassDate = (isoDate) => {
   if (!isoDate) return null;
-  const date = new Date(isoDate);
+  const date = new Date(toBrasilia(isoDate) + 'Z');
   const weekdays = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
   const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
   return {
-    weekday: weekdays[date.getDay()],
-    day: date.getDate().toString().padStart(2, '0'),
-    month: months[date.getMonth()],
-    hours: date.getHours().toString().padStart(2, '0'),
-    minutes: date.getMinutes().toString().padStart(2, '0')
+    weekday: weekdays[date.getUTCDay()],
+    day: date.getUTCDate().toString().padStart(2, '0'),
+    month: months[date.getUTCMonth()],
+    hours: date.getUTCHours().toString().padStart(2, '0'),
+    minutes: date.getUTCMinutes().toString().padStart(2, '0')
   };
 };
 
@@ -43,9 +44,7 @@ const isClassPast = (isoDate) => {
 // Verificar se a aula é hoje
 const isClassToday = (isoDate) => {
   if (!isoDate) return false;
-  const classDate = new Date(isoDate);
-  const today = new Date();
-  return classDate.toDateString() === today.toDateString();
+  return toBrasilia(isoDate).slice(0, 10) === toBrasilia(new Date()).slice(0, 10);
 };
 
 const Cronograma = () => {
@@ -138,7 +137,7 @@ const Cronograma = () => {
 
       <div className="container-custom pt-8">
         {/* Header */}
-        <motion.div
+        <Motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center mb-16"
@@ -147,9 +146,9 @@ const Cronograma = () => {
             Sua Trilha de <span className="text-netflix-red">Aprendizado</span>
           </h1>
           <p className="text-gray-400 text-lg max-w-2xl mx-auto">
-            Acompanhe sua jornada de transformação. Cada aula é um passo em direção ao seu novo futuro como programador.
+            Confira as datas das aulas no horário de Brasília.
           </p>
-        </motion.div>
+        </Motion.div>
 
         {/* Trilha das Aulas */}
         <div className="relative max-w-5xl mx-auto">
@@ -164,7 +163,7 @@ const Cronograma = () => {
             const isEven = index % 2 === 0;
 
             return (
-              <motion.div
+              <Motion.div
                 key={aula.id}
                 initial={{ opacity: 0, x: isEven ? -50 : 50 }}
                 whileInView={{ opacity: 1, x: 0 }}
@@ -176,7 +175,7 @@ const Cronograma = () => {
               >
                 {/* Marcador na trilha */}
                 <div className={`absolute md:left-1/2 left-8 transform -translate-x-1/2 z-10`}>
-                  <motion.div
+                  <Motion.div
                     whileHover={{ scale: 1.2 }}
                     className={`w-8 h-8 rounded-full border-4 flex items-center justify-center ${
                       aula.isPast
@@ -195,7 +194,7 @@ const Cronograma = () => {
                     ) : (
                       <span className="text-white text-xs font-bold">{aula.classId}</span>
                     )}
-                  </motion.div>
+                  </Motion.div>
                 </div>
 
                 {/* Espaçador para mobile */}
@@ -203,7 +202,7 @@ const Cronograma = () => {
 
                 {/* Card da aula */}
                 <div className={`flex-1 md:w-5/12 ${isEven ? 'md:pr-12' : 'md:pl-12'}`}>
-                  <motion.a
+                  <Motion.a
                     href={aula.videoLink || `${basePath}/aula/${aula.classId}`}
                     target={aula.videoLink ? "_blank" : undefined}
                     rel={aula.videoLink ? "noopener noreferrer" : undefined}
@@ -216,11 +215,17 @@ const Cronograma = () => {
                   >
                     {/* Imagem da aula */}
                     <div className="relative aspect-video overflow-hidden">
-                      <img
-                        src={aula.coverImage || `/images/aula${aula.classId}.jpg`}
-                        alt={aula.title}
-                        className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
-                      />
+                      {currentDevflix.theme === 'series-2027' && (!aula.coverImage || aula.coverImage.startsWith('/images/')) ? (
+                        <div className="series" aria-hidden="true">
+                          <span className={`still c${(aula.classId - 1) % 4}`} />
+                        </div>
+                      ) : (
+                        <img
+                          src={aula.coverImage || `/images/aula${aula.classId}.jpg`}
+                          alt={aula.title}
+                          className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
+                        />
+                      )}
 
                       {/* Overlay com gradiente */}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
@@ -325,17 +330,17 @@ const Cronograma = () => {
                         </div>
                       )}
                     </div>
-                  </motion.a>
+                  </Motion.a>
                 </div>
 
                 {/* Espaçador para layout alternado (desktop) */}
                 <div className="hidden md:block md:w-5/12" />
-              </motion.div>
+              </Motion.div>
             );
           })}
 
           {/* Fim da trilha */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, scale: 0.5 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}
@@ -349,10 +354,10 @@ const Cronograma = () => {
                 </svg>
               </div>
             </div>
-          </motion.div>
+          </Motion.div>
 
           {/* Mensagem final */}
-          <motion.div
+          <Motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -363,7 +368,7 @@ const Cronograma = () => {
                 Complete todas as aulas e transforme sua carreira!
               </p>
             </div>
-          </motion.div>
+          </Motion.div>
         </div>
       </div>
     </div>

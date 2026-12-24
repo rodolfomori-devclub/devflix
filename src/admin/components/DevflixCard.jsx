@@ -1,3 +1,4 @@
+import { fromBrasilia, toBrasilia } from '../../series/schedule';
 // src/admin/components/DevflixCard.jsx (updated with clearer publication status)
 import { useState } from 'react';
 import { useAdmin } from '../contexts/AdminContext';
@@ -29,7 +30,7 @@ const DevflixCard = ({ instance, onSelect, isSelected }) => {
 
   const handleSave = () => {
     // Validar o caminho
-    const pathPattern = /^[a-z0-9\-]+$/;
+    const pathPattern = /^[a-z0-9-]+$/;
     if (!pathPattern.test(path)) {
       alert('O caminho deve conter apenas letras minúsculas, números e hífen.');
       return;
@@ -61,7 +62,7 @@ const DevflixCard = ({ instance, onSelect, isSelected }) => {
 
   // Validate step 1 and move to step 2
   const handleNextStep = () => {
-    const pathPattern = /^[a-z0-9\-]+$/;
+    const pathPattern = /^[a-z0-9-]+$/;
     if (!pathPattern.test(duplicatePath)) {
       alert('O caminho deve conter apenas letras minúsculas, números e hífen.');
       return;
@@ -73,56 +74,20 @@ const DevflixCard = ({ instance, onSelect, isSelected }) => {
     setDuplicateStep(2);
   };
 
-  // Calculate other dates based on aula1 date
-  const calculateDatesFromAula1 = (aula1Date) => {
-    if (!aula1Date) return;
-
-    const baseDate = new Date(aula1Date);
-    const newDates = {
-      aula1: aula1Date,
-      aula2: '',
-      aula3: '',
-      aula4: '',
-      aulaBonus: ''
-    };
-
-    // Aula 2: baseDate + 1 day
-    const aula2Date = new Date(baseDate);
-    aula2Date.setDate(aula2Date.getDate() + 1);
-    newDates.aula2 = formatDateForInput(aula2Date);
-
-    // Aula 3: baseDate + 2 days
-    const aula3Date = new Date(baseDate);
-    aula3Date.setDate(aula3Date.getDate() + 2);
-    newDates.aula3 = formatDateForInput(aula3Date);
-
-    // Aula 4: baseDate + 3 days
-    const aula4Date = new Date(baseDate);
-    aula4Date.setDate(aula4Date.getDate() + 3);
-    newDates.aula4 = formatDateForInput(aula4Date);
-
-    // Aula Bonus: baseDate + 4 days
-    const aulaBonusDate = new Date(baseDate);
-    aulaBonusDate.setDate(aulaBonusDate.getDate() + 4);
-    newDates.aulaBonus = formatDateForInput(aulaBonusDate);
-
-    setClassDates(newDates);
-  };
-
-  // Format date for datetime-local input
-  const formatDateForInput = (date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    const hours = String(date.getHours()).padStart(2, '0');
-    const minutes = String(date.getMinutes()).padStart(2, '0');
-    return `${year}-${month}-${day}T${hours}:${minutes}`;
-  };
-
-  // Handle aula1 date change
-  const handleAula1Change = (e) => {
-    const newDate = e.target.value;
-    calculateDatesFromAula1(newDate);
+  const handleAula1Change = (event) => {
+    const aula1 = event.target.value;
+    if (!aula1) {
+      setClassDates(prev => ({ ...prev, aula1: '' }));
+      return;
+    }
+    const base = Date.parse(fromBrasilia(aula1));
+    const original = instance.classDates;
+    const dates = { ...classDates, aula1 };
+    for (const [i, key] of ['aula2', 'aula3', 'aula4', 'aulaBonus'].entries()) {
+      const gap = Date.parse(original?.[key]) - Date.parse(original?.aula1);
+      dates[key] = toBrasilia(base + (Number.isFinite(gap) ? gap : (i + 1) * 86400000));
+    }
+    setClassDates(dates);
   };
 
   // Handle individual date change
@@ -141,7 +106,7 @@ const DevflixCard = ({ instance, onSelect, isSelected }) => {
       const formattedDates = {};
       Object.keys(classDates).forEach(key => {
         if (classDates[key]) {
-          formattedDates[key] = new Date(classDates[key]).toISOString();
+          formattedDates[key] = fromBrasilia(classDates[key]);
         }
       });
 
@@ -237,9 +202,9 @@ const DevflixCard = ({ instance, onSelect, isSelected }) => {
         {/* Aula 1 - Primary date picker */}
         <div className="p-3 bg-netflix-red/10 border border-netflix-red/30 rounded-lg">
           <label className="block text-white font-semibold text-sm mb-1">
-            📅 Data da Aula 1 (referência)
+            📅 Data da Aula 1 (Brasília)
           </label>
-          <p className="text-gray-400 text-xs mb-2">As demais datas serão calculadas automaticamente (1 dia de intervalo)</p>
+          <p className="text-gray-400 text-xs mb-2">O intervalo entre as aulas e as liberações acompanha a turma original. Confira as datas e revise os links antes de publicar.</p>
           <input
             type="datetime-local"
             value={classDates.aula1}
@@ -299,7 +264,7 @@ const DevflixCard = ({ instance, onSelect, isSelected }) => {
           <button
             onClick={handleDuplicate}
             className={`px-4 py-2 ${isDuplicating ? 'bg-gray-600' : 'bg-netflix-red hover:bg-red-700'} text-white rounded transition-colors flex items-center`}
-            disabled={isDuplicating}
+            disabled={isDuplicating || !classDates.aula1}
           >
             {isDuplicating ? (
               <>

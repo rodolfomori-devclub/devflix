@@ -4,11 +4,10 @@
 // desbloqueem conteúdo para todo mundo.
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getDevflixByPath, getHeaderButtonsConfig } from '../firebase/firebaseService';
-import cacheService from '../services/cacheService';
+import { getDevflixByPath, resolveHeaderButtons } from '../firebase/firebaseService';
 import SupportBubble from '../components/SupportBubble';
 
-const DevflixContext = createContext();
+const DevflixContext = createContext(undefined);
 
 /**
  * Aplica desbloqueios agendados nos dados SEM escrever no Firebase.
@@ -99,75 +98,20 @@ export const DevflixProvider = ({ children }) => {
         setError(null);
         setBannerVisible(true);
 
-        if (!path) {
-          navigate('/');
+        // Só exibir a turma depois de conferir a publicação. A cópia antiga
+        // em sessionStorage podia mostrar o conteúdo mesmo após despublicar.
+        const freshData = await getDevflixByPath(path);
+        if (!isMounted) return;
+
+        if (!freshData || freshData.isPublished === false) {
+          const message = freshData ? 'Esta turma não está disponível no momento.' : 'Turma não encontrada.';
+          navigate('/error?message=' + encodeURIComponent(message) + '&code=' + (freshData ? 403 : 404), { replace: true });
           return;
         }
 
-        // Check cache
-        const cachedData = sessionStorage.getItem(`devflix-${path}`);
-        let devflixData;
-
-        if (cachedData) {
-          try {
-            devflixData = JSON.parse(cachedData);
-            if (isMounted) {
-              setCurrentDevflix(applyScheduledUnlocks(devflixData));
-              setIsLoading(false);
-            }
-          } catch (parseError) {
-            console.warn('Error parsing cached data:', parseError);
-            sessionStorage.removeItem(`devflix-${path}`);
-          }
-        }
-
-        // Always fetch fresh data from Firebase
-        try {
-          const freshData = await getDevflixByPath(path);
-
-          if (!isMounted) return;
-
-          if (!freshData) {
-            navigate(`/error?message=Instância DevFlix "/${path}" não encontrada.&code=404`);
-            return;
-          }
-
-          if (freshData.isPublished === false) {
-            navigate(`/error?message=Instância DevFlix "/${path}" não está disponível no momento.&code=403`);
-            return;
-          }
-
-          // Aplicar desbloqueios agendados no render (sem escrever no Firebase)
-          setCurrentDevflix(applyScheduledUnlocks(freshData));
-
-          // Load header buttons configuration
-          try {
-            const buttonsConfig = await getHeaderButtonsConfig(freshData.id);
-            if (isMounted) {
-              setHeaderButtonsConfig(buttonsConfig);
-            }
-          } catch (configError) {
-            console.warn('Error loading header buttons config:', configError);
-            setHeaderButtonsConfig({
-              home: { enabled: true, label: 'Home' },
-              materiais: { enabled: true, label: 'Materiais de Apoio' },
-              cronograma: { enabled: true, label: 'Cronograma' },
-              aquecimento: { enabled: true, label: 'Aquecimento' },
-              nossosAlunos: { enabled: true, label: 'Alunos Transformados', url: 'https://stars.devclub.com.br' },
-              aiChat: { enabled: true, label: 'Fale com a IA' }
-            });
-          }
-
-          // Cache raw data (sem unlock aplicado) para re-avaliar no próximo load
-          sessionStorage.setItem(`devflix-${path}`, JSON.stringify(freshData));
-
-          setDataInitialized(true);
-        } catch (fetchError) {
-          console.error('Error fetching data:', fetchError);
-          if (!devflixData) {
-            navigate(`/error?message=${encodeURIComponent(fetchError.message || 'Não foi possível carregar os dados.')}&code=500`);
-          }
-        }
+        setCurrentDevflix(applyScheduledUnlocks(freshData));
+        setHeaderButtonsConfig(resolveHeaderButtons(freshData.headerButtonsConfig));
+        setDataInitialized(true);
       } catch (err) {
         console.error('Error loading DevFlix data:', err);
         if (isMounted) {
@@ -182,24 +126,8 @@ export const DevflixProvider = ({ children }) => {
 
     fetchData();
 
-    // Verificar agendamentos periodicamente (a cada 30s) para atualizar a UI
-    // quando um agendamento passa do horário. Apenas atualiza o estado local,
-    // NÃO escreve no Firebase.
-    const scheduleCheckInterval = setInterval(async () => {
-      if (!isMounted || !path) return;
-
-      const cached = sessionStorage.getItem(`devflix-${path}`);
-      if (cached) {
-        try {
-          const data = JSON.parse(cached);
-          const unlocked = applyScheduledUnlocks(data);
-          if (unlocked !== data) {
-            setCurrentDevflix(unlocked);
-          }
-        } catch (e) {
-          // ignore
-        }
-      }
+    const scheduleCheckInterval = setInterval(() => {
+      setCurrentDevflix(applyScheduledUnlocks);
     }, 30000);
 
     return () => {

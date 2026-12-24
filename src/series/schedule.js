@@ -1,0 +1,45 @@
+const timeZone = 'America/Sao_Paulo';
+const day = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'short' });
+const range = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'long' });
+const hour = new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit' });
+export const lessonTime = date => hour.format(date).replace(/:00$/, 'h');
+export const lessonDay = date => day.format(date).replace(' de ', ' ').replace('.', '');
+export const dateRange = (a, b) => range.formatRange(a, b).replace(/\s*[–-]\s*/, ' a ');
+
+export const fromBrasilia = value => value ? new Date(value + '-03:00').toISOString() : '';
+export function toBrasilia(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return '';
+  return new Date(date.getTime() - 3 * 3600000).toISOString().slice(0, 16);
+}
+
+export function getSchedule({ classes, classDates }) {
+  return (classes || []).map(course => {
+    const key = String(course.id) === '5' ? 'aulaBonus' : 'aula' + course.id;
+    const start = Date.parse(classDates?.[key]);
+    return { ...course, start: Number.isFinite(start) ? start : null };
+  }).sort((a, b) => (a.start ?? Infinity) - (b.start ?? Infinity));
+}
+
+export function countdown(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const pad = n => String(Math.floor(n)).padStart(2, '0');
+  const days = Math.floor(s / 86400);
+  return (days ? days + 'd ' : '') + pad(s / 3600 % 24) + 'h ' + pad(s / 60 % 60) + 'm ' + pad(s % 60) + 's';
+}
+
+export function calendarLink(lesson, path) {
+  const stamp = date => new Date(date).toISOString().replace(/[-:]|\.\d+/g, '');
+  const page = new URL('/' + path, window.location.origin);
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DevClub//DevFlix//PT-BR', 'BEGIN:VEVENT',
+    'UID:' + encodeURIComponent(path) + '-' + lesson.id + '@devflix.devclub.com.br',
+    'DTSTAMP:' + stamp(Date.now()), 'DTSTART:' + stamp(lesson.start),
+    'SUMMARY:DevFlix - Aula ' + lesson.id + ' - ' + lesson.title.replace(/[\\;,]/g, '\\$&').replace(/[\r\n]+/g, ' '),
+    'URL:' + page.href, 'DESCRIPTION:' + page.href,
+    'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:A aula começa em 15 minutos.',
+    'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', '',
+  ];
+  return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines.join('\r\n'));
+}

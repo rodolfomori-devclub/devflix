@@ -3,62 +3,22 @@ import { useState } from 'react';
 import { useAdmin } from '../contexts/AdminContext';
 import DevflixCard from './DevflixCard';
 
-// Função para calcular as datas das aulas baseado na data da Aula 1
+import { fromBrasilia, toBrasilia } from '../../series/schedule';
+
+// As datas do painel são sempre de Brasília, inclusive para quem opera fora do Brasil.
 const calculateClassDates = (aula1Date) => {
-  if (!aula1Date) return null;
-
-  const date1 = new Date(aula1Date);
-
-  // Aula 1: Terça às 20h (data informada)
-  const aula1 = new Date(date1);
-  aula1.setHours(20, 0, 0, 0);
-
-  // Aula 2: Quarta às 20h (+1 dia)
-  const aula2 = new Date(date1);
-  aula2.setDate(aula2.getDate() + 1);
-  aula2.setHours(20, 0, 0, 0);
-
-  // Aula 3: Quinta às 20h (+2 dias)
-  const aula3 = new Date(date1);
-  aula3.setDate(aula3.getDate() + 2);
-  aula3.setHours(20, 0, 0, 0);
-
-  // Aula Bônus: Sábado às 16h (+4 dias)
-  const aulaBonus = new Date(date1);
-  aulaBonus.setDate(aulaBonus.getDate() + 4);
-  aulaBonus.setHours(16, 0, 0, 0);
-
-  // Aula 4: Domingo às 20h (+5 dias)
-  const aula4 = new Date(date1);
-  aula4.setDate(aula4.getDate() + 5);
-  aula4.setHours(20, 0, 0, 0);
-
-  return {
-    aula1: aula1.toISOString(),
-    aula2: aula2.toISOString(),
-    aula3: aula3.toISOString(),
-    aulaBonus: aulaBonus.toISOString(),
-    aula4: aula4.toISOString()
+  const start = fromBrasilia(aula1Date);
+  const after = (days, time) => {
+    const day = new Date(Date.parse(start) + days * 86400000);
+    return fromBrasilia(toBrasilia(day).slice(0, 10) + 'T' + time);
   };
-};
-
-// Converter ISO para datetime-local format
-const isoToDatetimeLocal = (isoDate) => {
-  if (!isoDate) return '';
-  const date = new Date(isoDate);
-  const year = date.getFullYear();
-  const month = (date.getMonth() + 1).toString().padStart(2, '0');
-  const day = date.getDate().toString().padStart(2, '0');
-  const hours = date.getHours().toString().padStart(2, '0');
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-};
-
-// Converter datetime-local para ISO
-const datetimeLocalToIso = (datetimeLocal) => {
-  if (!datetimeLocal) return '';
-  const date = new Date(datetimeLocal);
-  return date.toISOString();
+  return {
+    aula1: start,
+    aula2: after(1, '20:00'),
+    aula3: after(2, '20:00'),
+    aulaBonus: after(4, '16:00'),
+    aula4: after(5, '20:00'),
+  };
 };
 
 const DevflixEditor = () => {
@@ -81,9 +41,10 @@ const DevflixEditor = () => {
     }
   };
 
-  const handleAddDevflix = () => {
+  const [creating, setCreating] = useState(false);
+  const handleAddDevflix = async () => {
     // Validar o caminho
-    const pathPattern = /^[a-z0-9\-]+$/;
+    const pathPattern = /^[a-z0-9-]+$/;
     if (!pathPattern.test(path)) {
       alert('O caminho deve conter apenas letras minúsculas, números e hífen.');
       return;
@@ -96,14 +57,16 @@ const DevflixEditor = () => {
     }
 
     // Validar data da aula 1
-    if (!aula1Date || !classDates) {
+    if (!classDates?.aula1) {
       alert('Por favor, informe a data da Aula 1.');
       return;
     }
 
     const newDevflix = {
-      name,
+      name: name.trim(),
       path,
+      theme: 'series-2027',
+      isPublished: false,
       classDates,
       bannerEnabled: false,
       banner: {
@@ -115,8 +78,16 @@ const DevflixEditor = () => {
       }
     };
 
-    const newId = addDevflixInstance(newDevflix);
-    selectDevflix(newId);
+    setCreating(true);
+    try {
+      const newId = await addDevflixInstance(newDevflix);
+      await selectDevflix(newId);
+    } catch {
+      alert('Não foi possível criar a turma. Confira o caminho e tente novamente.');
+      return;
+    } finally {
+      setCreating(false);
+    }
 
     setShowForm(false);
     setName('');
@@ -173,14 +144,14 @@ const DevflixEditor = () => {
             </div>
 
             <div>
-              <label className="block text-gray-400 text-sm mb-1">Data da Aula 1 (Terça-feira)</label>
+              <label className="block text-gray-400 text-sm mb-1">Data da Aula 1 (horário de Brasília)</label>
               <input
                 type="datetime-local"
                 value={aula1Date}
                 onChange={handleAula1DateChange}
                 className="w-full bg-netflix-dark border border-gray-700 rounded px-3 py-2 text-white focus:border-netflix-red focus:outline-none"
               />
-              <p className="text-gray-500 text-xs mt-1">As demais aulas serão calculadas automaticamente.</p>
+              <p className="text-gray-500 text-xs mt-1">As demais datas são sugestões. A turma será criada como rascunho com o visual 2027.</p>
             </div>
 
             {/* Edição das datas das aulas */}
@@ -196,10 +167,10 @@ const DevflixEditor = () => {
                   <span className="text-netflix-red font-medium text-sm">Aula 1</span>
                   <input
                     type="datetime-local"
-                    value={isoToDatetimeLocal(classDates.aula1)}
+                    value={toBrasilia(classDates.aula1)}
                     onChange={(e) => setClassDates(prev => ({
                       ...prev,
-                      aula1: datetimeLocalToIso(e.target.value)
+                      aula1: fromBrasilia(e.target.value)
                     }))}
                     className="bg-netflix-dark border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:border-netflix-red focus:outline-none"
                   />
@@ -210,10 +181,10 @@ const DevflixEditor = () => {
                   <span className="text-netflix-red font-medium text-sm">Aula 2</span>
                   <input
                     type="datetime-local"
-                    value={isoToDatetimeLocal(classDates.aula2)}
+                    value={toBrasilia(classDates.aula2)}
                     onChange={(e) => setClassDates(prev => ({
                       ...prev,
-                      aula2: datetimeLocalToIso(e.target.value)
+                      aula2: fromBrasilia(e.target.value)
                     }))}
                     className="bg-netflix-dark border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:border-netflix-red focus:outline-none"
                   />
@@ -224,10 +195,10 @@ const DevflixEditor = () => {
                   <span className="text-netflix-red font-medium text-sm">Aula 3</span>
                   <input
                     type="datetime-local"
-                    value={isoToDatetimeLocal(classDates.aula3)}
+                    value={toBrasilia(classDates.aula3)}
                     onChange={(e) => setClassDates(prev => ({
                       ...prev,
-                      aula3: datetimeLocalToIso(e.target.value)
+                      aula3: fromBrasilia(e.target.value)
                     }))}
                     className="bg-netflix-dark border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:border-netflix-red focus:outline-none"
                   />
@@ -238,10 +209,10 @@ const DevflixEditor = () => {
                   <span className="text-yellow-500 font-medium text-sm">Bônus</span>
                   <input
                     type="datetime-local"
-                    value={isoToDatetimeLocal(classDates.aulaBonus)}
+                    value={toBrasilia(classDates.aulaBonus)}
                     onChange={(e) => setClassDates(prev => ({
                       ...prev,
-                      aulaBonus: datetimeLocalToIso(e.target.value)
+                      aulaBonus: fromBrasilia(e.target.value)
                     }))}
                     className="bg-netflix-dark border border-yellow-900/50 rounded px-2 py-1.5 text-white text-sm focus:border-yellow-500 focus:outline-none"
                   />
@@ -252,10 +223,10 @@ const DevflixEditor = () => {
                   <span className="text-netflix-red font-medium text-sm">Aula 4</span>
                   <input
                     type="datetime-local"
-                    value={isoToDatetimeLocal(classDates.aula4)}
+                    value={toBrasilia(classDates.aula4)}
                     onChange={(e) => setClassDates(prev => ({
                       ...prev,
-                      aula4: datetimeLocalToIso(e.target.value)
+                      aula4: fromBrasilia(e.target.value)
                     }))}
                     className="bg-netflix-dark border border-gray-700 rounded px-2 py-1.5 text-white text-sm focus:border-netflix-red focus:outline-none"
                   />
@@ -273,7 +244,7 @@ const DevflixEditor = () => {
               <button
                 onClick={handleAddDevflix}
                 className="px-4 py-2 bg-netflix-red text-white rounded hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={!name || !path || !aula1Date}
+                disabled={creating || !name.trim() || !path || !classDates?.aula1}
               >
                 Criar
               </button>

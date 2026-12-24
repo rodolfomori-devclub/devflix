@@ -4,7 +4,6 @@ import {
   doc,
   getDocs,
   getDoc,
-  setDoc,
   addDoc,
   updateDoc,
   deleteDoc,
@@ -150,7 +149,7 @@ export const updateHeaderButtonsConfig = async (instanceId, buttonsConfig) => {
 };
 
 // Get header buttons configuration
-export const getHeaderButtonsConfig = async (instanceId) => {
+export const resolveHeaderButtons = (savedConfig) => {
   // Configuração padrão com todos os botões
   const defaultConfig = {
     home: { enabled: true, label: 'Home' },
@@ -161,17 +160,14 @@ export const getHeaderButtonsConfig = async (instanceId) => {
     aiChat: { enabled: true, label: 'Fale com a IA' }
   };
 
+  return { ...defaultConfig, ...savedConfig };
+};
+
+export const getHeaderButtonsConfig = async (instanceId) => {
   try {
     const docRef = doc(devflixCollection, instanceId);
     const docSnap = await getDoc(docRef);
-
-    if (docSnap.exists()) {
-      const data = docSnap.data();
-      // Merge com a configuração padrão para garantir que novos botões estejam disponíveis
-      const savedConfig = data.headerButtonsConfig || {};
-      return { ...defaultConfig, ...savedConfig };
-    }
-    return defaultConfig;
+    return resolveHeaderButtons(docSnap.data()?.headerButtonsConfig);
   } catch (error) {
     console.error("Erro ao obter configuração dos botões do header:", error);
     throw error;
@@ -224,7 +220,7 @@ export const getAllDevflixInstances = async () => {
   }
 };
 
-// Obter uma instância específica por ID
+/** @returns {Promise<(import('firebase/firestore').DocumentData & { id: string }) | null>} */
 export const getDevflixById = async (id) => {
   try {
     const docRef = doc(devflixCollection, id);
@@ -246,6 +242,7 @@ export const getDevflixById = async (id) => {
 };
 
 // Obter uma instância pela URL path
+/** @returns {Promise<(import('firebase/firestore').DocumentData & { id: string }) | null>} */
 export const getDevflixByPath = async (path) => {
   try {
     // Se não houver caminho, retornar erro
@@ -388,10 +385,15 @@ export const addDevflixInstance = async (data) => {
   }
 };
 
-// Duplicar uma instância DevFlix existente
-// Update to the duplicateDevflixInstance function in src/firebase/firebaseService.js
+// Os agendamentos da cópia seguem o deslocamento da aula de referência.
+function reschedule(item, field, offset) {
+  if (!item?.[field]) return item;
+  const value = item[field];
+  const time = typeof value.toMillis === 'function' ? value.toMillis() : Date.parse(value);
+  const shifted = time + offset;
+  return { ...item, [field]: Number.isFinite(shifted) ? new Date(shifted).toISOString() : null };
+}
 
-// Duplicar uma instância DevFlix existente
 export const duplicateDevflixInstance = async (id, newPath, newName, classDates = {}) => {
   try {
     // Buscar a instância original
@@ -409,16 +411,29 @@ export const duplicateDevflixInstance = async (id, newPath, newName, classDates 
       throw new Error(`O caminho '${newPath}' já está em uso.`);
     }
 
-    // Criar uma nova instância com base na original
+    const delta = key => Date.parse(classDates[key]) - Date.parse(originalInstance.classDates?.[key]);
+    const offset = delta('aula1');
     const duplicatedInstance = {
       name: newName,
+      ...(originalInstance.theme === 'series-2027' && {
+        theme: originalInstance.theme,
+        title: originalInstance.title || '',
+        subtitle: originalInstance.subtitle || '',
+      }),
       path: newPath,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-      classes: [...originalInstance.classes],
-      materials: [...originalInstance.materials],
-      banner: {...originalInstance.banner},
-      bannerEnabled: originalInstance.bannerEnabled,
+      classes: originalInstance.classes || [],
+      materials: (originalInstance.materials || []).map(group => {
+        const key = String(group.classId) === '5' ? 'aulaBonus' : 'aula' + group.classId;
+        const shift = delta(key);
+        return {
+          ...group,
+          items: (group.items || []).map(item => reschedule(item, 'scheduledUnlock', Number.isFinite(shift) ? shift : offset)),
+        };
+      }),
+      banner: reschedule(originalInstance.banner || {}, 'scheduledVisibility', offset),
+      bannerEnabled: originalInstance.bannerEnabled ?? false,
       // Copy home buttons configuration
       homeButtons: originalInstance.homeButtons
         ? {...originalInstance.homeButtons}
@@ -432,7 +447,7 @@ export const duplicateDevflixInstance = async (id, newPath, newName, classDates 
       instructorImage: originalInstance.instructorImage || '/images/instructor.png',
       backgroundVideo: originalInstance.backgroundVideo || '/videos/background.mp4',
       headerLinks: originalInstance.headerLinks
-        ? [...originalInstance.headerLinks]
+        ? originalInstance.headerLinks.map(link => reschedule(link, 'scheduledVisibility', offset))
         : [
             {
               id: 'link-home',
@@ -684,6 +699,7 @@ export const updateInitialBannerSettings = async (instanceId, bannerData) => {
 // ==================== POLLS / ENQUETES ====================
 
 // Obter todas as enquetes de uma instancia
+/** @returns {Promise<Array<import('firebase/firestore').DocumentData & { id: string }>>} */
 export const getPolls = async (instanceId) => {
   try {
     const q = query(pollsCollection, where("instanceId", "==", instanceId));

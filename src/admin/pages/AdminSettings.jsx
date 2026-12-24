@@ -7,13 +7,16 @@ import PublishStatusEditor from '../components/PublishStatusEditor';
 const formatDateDisplay = (isoDate) => {
   if (!isoDate) return '';
   const date = new Date(isoDate);
-  const options = { weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
+  /** @type {Intl.DateTimeFormatOptions} */
+  const options = { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' };
   return date.toLocaleDateString('pt-BR', options);
 };
 
 const AdminSettings = () => {
-  const { isLoading, currentDevflix, updateDevflixInstance } = useAdmin();
+  const { isLoading, currentDevflix, updateDevflixInstance, devflixInstances } = useAdmin();
   const [baseUrl, setBaseUrl] = useState('');
+  const [savingTheme, setSavingTheme] = useState(false);
+  const displayTitle = currentDevflix?.title || (currentDevflix?.theme === 'series-2027' ? 'Programador do Futuro + IA' : 'Missão Programação do Zero');
   const [mainTitle, setMainTitle] = useState('');
   const [isEditingTitle, setIsEditingTitle] = useState(false);
 
@@ -24,12 +27,10 @@ const AdminSettings = () => {
   }, []);
 
   useEffect(() => {
-    // Carregar o título principal atual
-    if (currentDevflix) {
-      setMainTitle(currentDevflix.title || 'Missão Programação do Zero');
-    }
-  }, [currentDevflix]);
-  
+    setMainTitle(displayTitle);
+    setIsEditingTitle(false);
+  }, [displayTitle, currentDevflix?.id]);
+
   // Efeito para scroll para o topo ao montar
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -43,13 +44,17 @@ const AdminSettings = () => {
     );
   }
   
-  const clearStoredData = () => {
-    if (window.confirm('Tem certeza que deseja limpar todos os dados armazenados? Esta ação não pode ser desfeita.')) {
-      // Em um ambiente real, aqui faria uma requisição para limpar os dados no servidor
-      alert('Funcionalidade ainda não implementada.');
+  const changeTheme = async (event) => {
+    setSavingTheme(true);
+    try {
+      await updateDevflixInstance(currentDevflix.id, { theme: event.target.value });
+    } catch (error) {
+      alert('Erro ao salvar o visual da turma. ' + error.message);
+    } finally {
+      setSavingTheme(false);
     }
   };
-  
+
   const handleSaveTitle = async () => {
     if (!currentDevflix) return;
 
@@ -72,7 +77,7 @@ const AdminSettings = () => {
           <div className="bg-netflix-dark p-6 rounded-lg shadow-md">
             <h3 className="text-xl font-bold text-white mb-4">Cronograma das Aulas</h3>
             <p className="text-gray-400 text-sm mb-4">
-              Datas definidas na criação desta DevFlix.
+              Datas definidas na criação desta DevFlix, no horário de Brasília.
             </p>
 
             <div className="bg-netflix-black rounded-lg p-4">
@@ -111,6 +116,26 @@ const AdminSettings = () => {
           
           {currentDevflix ? (
             <div className="space-y-4">
+              <label className="block">
+                Visual da turma
+                <select
+                  value={currentDevflix.theme || 'classic'}
+                  disabled={savingTheme}
+                  onChange={changeTheme}
+                  className="block mt-2 bg-netflix-black border border-gray-700 rounded px-3 py-2 text-white"
+                >
+                  <option value="classic">Clássico</option>
+                  <option value="series-2027">DevFlix 2027 • Capa coletiva e Missão Zero</option>
+                </select>
+              </label>
+              <p className="text-gray-400 text-sm">
+                Ao duplicar a turma, o visual é mantido. As datas e os lembretes seguem o novo cronograma.
+              </p>
+              {import.meta.env.DEV && import.meta.env.MODE === 'demo' && currentDevflix.theme === 'series-2027' && (
+                <a className="inline-block underline" href={`/${encodeURIComponent(currentDevflix.path)}#consumo`}>
+                  Consumo da Giovanna · Simulação local
+                </a>
+              )}
               <div>
                 <label className="block text-gray-400 text-sm mb-1">Título Principal</label>
                 <p className="text-gray-500 text-xs mb-2">
@@ -134,7 +159,7 @@ const AdminSettings = () => {
                       </button>
                       <button
                         onClick={() => {
-                          setMainTitle(currentDevflix.title || 'Missão Programação do Zero');
+                          setMainTitle(displayTitle);
                           setIsEditingTitle(false);
                         }}
                         className="px-3 py-1.5 bg-gray-700 text-white rounded hover:bg-gray-600 transition-colors text-sm"
@@ -229,25 +254,6 @@ const AdminSettings = () => {
           )}
         </div>
         
-        {/* Dados e Cache */}
-        <div className="bg-netflix-dark p-6 rounded-lg shadow-md">
-          <h3 className="text-xl font-bold text-white mb-4">Dados e Cache</h3>
-          
-          <div className="space-y-4">
-            <div>
-              <p className="text-gray-400 mb-2">
-                Limpar todos os dados armazenados. Esta ação irá redefinir todas as configurações e instâncias.
-              </p>
-              <button
-                onClick={clearStoredData}
-                className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 transition-colors"
-              >
-                Limpar Todos os Dados
-              </button>
-            </div>
-          </div>
-        </div>
-        
         {/* Informações */}
         <div className="bg-netflix-dark p-6 rounded-lg shadow-md">
           <h3 className="text-xl font-bold text-white mb-4">Informações</h3>
@@ -259,7 +265,7 @@ const AdminSettings = () => {
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Total de instâncias:</span>
-              <span className="text-white">{isLoading ? '...' : '2'}</span>
+              <span className="text-white">{devflixInstances.length}</span>
             </div>
           </div>
         </div>
