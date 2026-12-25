@@ -57,14 +57,18 @@ const AulaPage = ({ match }) => {
   );
 };
 
-function EditionLayout() {
+function EditionLayout({ preview = false }) {
   const { path } = useParams();
-  return <DevflixProvider key={path}><EditionContent /></DevflixProvider>;
+  return (
+    <DevflixProvider key={preview ? 'previa/' + path : path} preview={preview}>
+      <EditionContent preview={preview} />
+    </DevflixProvider>
+  );
 }
 
-function EditionContent() {
+function EditionContent({ preview }) {
   const { currentDevflix, isLoading } = useDevflix();
-  const home = useMatch('/:path');
+  const home = useMatch(preview ? '/previa/:path' : '/:path');
   if (isLoading && !currentDevflix) {
     if (home) preload('/series/lineup.webp', { as: 'image', fetchPriority: 'high' });
     return <Loading />;
@@ -222,6 +226,13 @@ function App() {
                 </Route>
               </Route>
               
+              {import.meta.env.DEV && import.meta.env.MODE === 'demo' && <>
+                <Route path="/teste" element={<Navigate to="/previa/teste" replace />} />
+                <Route path="/teste-retorno" element={<Navigate to="/previa/teste-retorno" replace />} />
+              </>}
+              <Route path="/previa/:path" element={<EditionLayout preview />}>
+                <Route path="materiais" element={<Materiais />} />
+              </Route>
               <Route path="/:path" element={<EditionLayout />}>
                 <Route index element={<Home />} />
                 <Route path="materiais" element={<Materiais />} />

@@ -75,8 +75,9 @@ const applyScheduledUnlocks = (data) => {
 };
 
 // Provider component
-export const DevflixProvider = ({ children }) => {
-  const { path } = useParams();
+export const DevflixProvider = ({ children, preview = false }) => {
+  const { path: slug } = useParams();
+  const path = preview ? 'previa/' + slug : slug;
   const navigate = useNavigate();
   const [currentDevflix, setCurrentDevflix] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -100,7 +101,9 @@ export const DevflixProvider = ({ children }) => {
 
         // Só exibir a turma depois de conferir a publicação. A cópia antiga
         // em sessionStorage podia mostrar o conteúdo mesmo após despublicar.
-        const freshData = await getDevflixByPath(path);
+        const freshData = preview
+          ? (await import('../series/preview')).previewEdition(slug)
+          : await getDevflixByPath(path);
         if (!isMounted) return;
 
         if (!freshData || freshData.isPublished === false) {
@@ -134,7 +137,7 @@ export const DevflixProvider = ({ children }) => {
       isMounted = false;
       clearInterval(scheduleCheckInterval);
     };
-  }, [path, navigate, dataInitialized]);
+  }, [path, slug, preview, navigate, dataInitialized]);
 
   const toggleBannerVisibility = useCallback((visible) => {
     setBannerVisible(visible);
@@ -172,7 +175,7 @@ export const DevflixProvider = ({ children }) => {
 
   return (
     <DevflixContext.Provider value={value}>
-      <SupportBubble />
+      {currentDevflix && currentDevflix.theme !== 'series-2027' && <SupportBubble />}
       {children}
     </DevflixContext.Provider>
   );

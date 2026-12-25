@@ -1,4 +1,14 @@
 const timeZone = 'America/Sao_Paulo';
+export const seriesDefaults = {
+  title: 'Programador do Futuro + IA',
+  subtitle: 'Crie seu primeiro projeto com programação e IA, mesmo que você nunca tenha escrito uma linha de código.',
+  headerButtonsConfig: {
+    home: { enabled: true, label: 'Início' },
+    materiais: { enabled: true, label: 'Materiais de apoio' },
+  },
+  classes: ['Seu primeiro código', 'Do código à tela', 'Programando com IA', 'Seu projeto no ar']
+    .map((title, index) => ({ id: String(index + 1), title, videoLink: '', coverImage: '' })),
+};
 const day = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'short' });
 const range = new Intl.DateTimeFormat('pt-BR', { timeZone, day: 'numeric', month: 'long' });
 const hour = new Intl.DateTimeFormat('pt-BR', { timeZone, hour: '2-digit', minute: '2-digit' });

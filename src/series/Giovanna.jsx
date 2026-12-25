@@ -26,7 +26,7 @@ const captions = [
   { until: Infinity, text: 'quando você muda uma palavrinha no código.' },
 ];
 
-export default function Giovanna({ open, close, saved, mission, lessons, next, remind, welcome, cohort }) {
+export default function Giovanna({ open, close, saved, mission, lessons, next, remind, welcome, cohort, previewReply }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [reply, setReply] = useState('');
@@ -140,7 +140,7 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
     if (!text || request.current || mic.current) return;
     silence();
     setNotice('');
-    const local = localReply(text, lessons, next);
+    const local = localReply(text, lessons, next) || (previewReply && { private: false, text: previewReply(text) });
     if (local) {
       setMessages(items => [...items, ...(local.private ? [] : [{ text, mine: true }]), { text: local.text }]);
       setDraft('');
@@ -228,7 +228,7 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
             ? <button type="button" className="round" aria-label="Interromper" onClick={() => request.current?.abort('stop')}>■</button>
             : <button type="submit" className="round" disabled={listening || !draft.trim()} aria-label="Enviar pergunta"><Icon name="send" /></button>}
         </form>
-        <div className="chatFoot" role="status">{notice || (guided ? 'Prévia local · Respostas guiadas.' : 'Assistente virtual de IA · Evite dados pessoais.')}
+        <div className="chatFoot" role="status">{notice || (guided || previewReply ? 'Prévia · Respostas guiadas.' : 'Assistente virtual de IA · Evite dados pessoais.')}
           <span id="voiceNote">O ditado pode usar serviços do navegador.</span>
         </div>
       </div>

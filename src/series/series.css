@@ -4,7 +4,7 @@
  --gio:url(/series/giovanna.jpg);
  --paper:#f7f6f6;--mute:#b4b4be;--bg:#0a0a0d;--red:#ee1827;--lav:#ceafff;--edge:#ffffff22;
  --gutter:max(5%,calc((100vw - 1640px)/2));--navH:78px;
- font:500 16px/1.48 Manrope,Arial,sans-serif;color:var(--paper);background:var(--bg);color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:calc(var(--navH) + 17px)
+ font:500 16px/1.48 Manrope,Arial,sans-serif;-webkit-font-smoothing:auto;color:var(--paper);background:var(--bg);color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:calc(var(--navH) + 17px)
 }
 .series *{box-sizing:border-box}
 .series h1,.series h2,.series h3,.series p,.series ul,.series figure{margin:0}
@@ -99,7 +99,7 @@ body:has(.series dialog[open]){overflow:hidden}
 .series .warm>button{border-radius:13px;position:relative;overflow:hidden;isolation:isolate;min-height:222px;text-align:left;padding:clamp(22px,2.5vw,47px);background:#15151c;border:1px solid #ffffff1a;transition:border-color .2s}
 .series .warm>button:hover{border-color:#ffffff60}
 .series .warm>button:before{position:absolute;content:'';inset:0;z-index:-1}
-.series .warm .mentor:before{background:linear-gradient(90deg,#21132e 1%,#29163c 37%,#26163636 74%),var(--gio) -220% 16% / 110% auto no-repeat}
+.series .warm .mentor:before{background:linear-gradient(90deg,#21132e 1%,#29163c 37%,#26163636 74%),var(--gio) -180% 8% / 110% auto no-repeat}
 .series .warm .starter:before{background:linear-gradient(100deg,#101923 10%,#131b27 36%,#10182b00),var(--stills) 94% 0/182% auto no-repeat}
 .series .warm .caps,.series .tiny{font-size:12px;color:#c3bdd1;font-weight:800;letter-spacing:.09em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
 .series .warm .mentor .caps{color:var(--lav)}
@@ -188,7 +188,7 @@ body:has(.series dialog[open]){overflow:hidden}
 .series .actions .btn{padding:0 14px;font-size:13px;gap:7px;min-height:45px}
 .series .warm{grid-template-columns:1fr 1fr;gap:14px}
 .series .warm>button{min-height:196px}
-.series .warm .mentor:before{background-size:auto,136% auto;background-position:center,-20% 20%}
+.series .warm .mentor:before{background-size:auto,136% auto;background-position:center,-20% 8%}
 }
 @media(max-width:800px){
 .series .links{display:none}
@@ -232,7 +232,7 @@ body:has(.series dialog[open]){overflow:hidden}
 .series .episode .date{font-size:13px}
 .series .warm{grid-template-columns:1fr}
 .series .warm>button{min-height:180px}
-.series .warm .mentor:before{background-size:auto,124% auto;background-position:center,-53% 20%}
+.series .warm .mentor:before{background-size:auto,124% auto;background-position:center,-53% 8%}
 .series .lower{margin-top:25px}
 .series footer{margin-top:32px}
 .series .pane{padding:25px 20px}
@@ -399,8 +399,9 @@ body:has(.series dialog[open]){overflow:hidden}
 .series.withPromo{padding-top:60px}
 .series.withPromo nav{top:60px}
 .series .sectionHead a{color:#c5c6ce}
-body:has(.series) #dc-whatsapp-bubble{width:44px;height:44px;bottom:12px;right:12px}
-body:has(.series) #dc-whatsapp-bubble svg{width:24px;height:24px}
+.series footer #dc-whatsapp-bubble{position:static;z-index:auto;width:40px;height:40px;background:#11291d;color:var(--green);box-shadow:none}
+.series footer #dc-whatsapp-bubble:hover{background:#19412b}
+.series footer #dc-whatsapp-bubble svg{width:22px;height:22px}
 @media(max-width:940px){.series .episodeRail{grid-auto-flow:column;grid-auto-columns:min(68vw,292px)}}
 @media(max-width:700px){.series .actions .btn{white-space:normal;text-align:center;padding-inline:8px;gap:6px}}
 
@@ -413,3 +414,5 @@ body:has(.series) #dc-whatsapp-bubble svg{width:24px;height:24px}
 @media(max-width:700px){.series .actions .primary{flex:1.58}.series .actions .soft{flex:1}}
 @media(max-width:385px){.series .actions .btn{font-size:12.5px}.series .actions .primary .ico{display:none}}
 @media(max-width:345px){.series .actions .soft .ico{display:none}.series #announcement{font-size:11px}}
+@media(max-width:420px){.series .meta{gap:clamp(4px,calc(8vw - 24px),9px);font-size:clamp(11px,3.2vw,13px)}}
+@media(max-width:360px){.series .meta{letter-spacing:-.2px}}

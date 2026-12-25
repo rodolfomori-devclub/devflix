@@ -75,6 +75,67 @@ test('a abertura aparece antes do JavaScript, permanece na rede lenta e respeita
   assert.equal(await loader.isVisible(), false);
 });
 
+test('a prévia publicada tem rotas próprias e usa a arte da série sem buscar turmas ou enviar perguntas', async t => {
+  const page = await openPage(t);
+  const external = [];
+  page.on('request', req => {
+    if (/firestore|\/api\/chat|events\/track|drive\.google/.test(req.url())) external.push(req.url());
+  });
+  await page.goto(origin + 'previa/teste');
+  await page.getByRole('region', { name: 'Área de teste' }).waitFor({ timeout: 3400 });
+  assert.equal(await page.locator('#aulas img').count(), 0);
+  assert.deepEqual(await page.locator('.episode strong').allTextContents(),
+    ['Seu primeiro código', 'Do código à tela', 'Programando com IA', 'Seu projeto no ar']);
+  await page.getByRole('link', { name: 'Após a Aula 1' }).click();
+  await page.waitForURL('**/previa/teste-retorno');
+  await page.getByRole('button', { name: 'Lembrar da Aula 2' }).waitFor();
+  await page.getByRole('button', { name: 'Giovanna', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Digite uma pergunta' }).fill('O texto continua branco');
+  await page.getByRole('button', { name: 'Enviar pergunta' }).click();
+  await page.locator('#thread .speech:not(.me)').filter({ hasText: 'color: white' }).waitFor();
+  assert.deepEqual(external, []);
+});
+
+test('área de teste alterna entre aulas, reinicia a experiência e não envia dados à operação', async t => {
+  const page = await openPage(t, 390);
+  const requests = [];
+  page.on('request', req => {
+    if (!req.url().startsWith('https://fonts.googleapis.com/') &&
+      (!req.url().startsWith(origin) || req.url().includes('/events/track'))) requests.push(req.url());
+  });
+  await page.goto(origin + 'teste');
+  const bar = page.getByRole('region', { name: 'Área de teste' });
+  await bar.waitFor({ timeout: 3500 });
+  assert.equal(await page.getByRole('checkbox', { name: /Compartilhar/ }).count(), 0);
+  assert.match(await page.locator('#announcement').innerText(), /Aula 1 começa/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole('button', { name: 'Começar Missão Zero' }).click();
+  await page.getByRole('button', { name: 'purple' }).click();
+  await page.getByRole('button', { name: 'Concluir missão' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Lembrar da Aula 1' }).waitFor();
+  await bar.getByRole('link', { name: 'Após a Aula 1' }).click();
+  await page.getByRole('button', { name: 'Lembrar da Aula 2' }).waitFor();
+  assert.match(await page.locator('#announcement').innerText(), /Aula 2 começa/);
+  await bar.getByRole('link', { name: 'Antes da Aula 1' }).click();
+  await page.getByRole('button', { name: 'Lembrar da Aula 1' }).waitFor();
+  await page.getByRole('button', { name: 'Giovanna', exact: true }).click();
+  await page.getByRole('button', { name: 'Ouvir apresentação' }).click();
+  await page.getByRole('button', { name: 'Pular apresentação' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => localStorage.setItem('devflix:mission:outra:outra', 'blue'));
+  await bar.getByRole('button', { name: 'Recomeçar' }).click();
+  await page.getByRole('button', { name: 'Começar Missão Zero' }).waitFor();
+  assert.equal(await page.evaluate(() => localStorage.getItem('devflix:mission:outra:outra')), 'blue');
+  await page.getByRole('button', { name: 'Giovanna', exact: true }).click();
+  await page.getByRole('button', { name: 'Pular apresentação' }).waitFor();
+  const question = page.getByRole('textbox', { name: 'Digite uma pergunta' });
+  await question.fill('Por que o texto continua branco?');
+  await question.press('Enter');
+  await page.locator('#thread .speech:not(.me)').filter({ hasText: 'color: white' }).waitFor();
+  assert.deepEqual(requests, []);
+});
+
 test('o retorno do Vault troca o código uma vez e abre o admin sem outro login', async t => {
   const page = await openPage(t);
   let exchanges = 0;
@@ -411,6 +472,11 @@ test('painel salva o visual na turma após login completo e abre de novo sem nov
   });
   assert.equal(created.isPublished, false);
   assert.equal(created.theme, 'series-2027');
+  assert.equal(created.title, 'Programador do Futuro + IA');
+  assert.match(created.subtitle, /^Crie seu primeiro projeto/);
+  assert.deepEqual(created.classes.map(lesson => lesson.title),
+    ['Seu primeiro código', 'Do código à tela', 'Programando com IA', 'Seu projeto no ar']);
+  assert.ok(created.classes.every(lesson => !lesson.coverImage));
   assert.equal(created.classDates.aula1, '2027-02-08T22:30:00.000Z');
 });
 

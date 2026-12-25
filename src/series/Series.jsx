@@ -3,6 +3,7 @@ import { Link, useLocation, useMatch } from 'react-router-dom';
 import { useDevflix } from '../contexts/DevflixContext';
 import InitialBanner from '../components/InitialBanner';
 import PromoBanner from '../components/PromoBanner';
+import SupportBubble from '../components/SupportBubble';
 import AboutCourse from '../components/AboutCourse';
 import Dialog from './Dialog';
 import Giovanna from './Giovanna';
@@ -10,7 +11,7 @@ import Icon from './Icon';
 import Mission from './Mission';
 import Pilot from './Pilot';
 import { readProgress, recordView, visitorFor } from './progress';
-import { calendarLink, countdown, dateRange, getSchedule, lessonDay, lessonTime } from './schedule';
+import { calendarLink, countdown, dateRange, getSchedule, lessonDay, lessonTime, seriesDefaults } from './schedule';
 import './series.css';
 
 const teachers = [
@@ -21,7 +22,7 @@ const teachers = [
 ];
 
 function Title({ title }) {
-  const label = 'Programador do Futuro + IA';
+  const label = seriesDefaults.title;
   if (title && title.toLowerCase() !== label.toLowerCase()) return <h1 className="customTitle">{title}</h1>;
   return (
     <h1 aria-label={label}>
@@ -78,7 +79,8 @@ export default function Series({ children }) {
   const [selected, setSelected] = useState(null);
   const [stuck, setStuck] = useState(false);
   const [now, setNow] = useState(Date.now);
-  const cohort = edition.id + ':' + path;
+  const sandbox = path.startsWith('previa/');
+  const cohort = sandbox ? 'teste:teste' : edition.id + ':' + path;
   const [visitor, setVisitor] = useState(() => visitorFor(cohort));
   const [storageError, setStorageError] = useState(false);
   function consent(enabled) {
@@ -94,6 +96,17 @@ export default function Series({ children }) {
     }
   }
   const key = 'devflix:mission:' + cohort;
+  function restartDemo() {
+    try {
+      localStorage.removeItem(key);
+      localStorage.removeItem('devflix:intro:serenity:' + cohort);
+      localStorage.removeItem('devflix:pilot:' + cohort);
+    } catch {
+      setStorageError(true);
+      return;
+    }
+    window.location.assign('/previa/teste');
+  }
   const [saved, setSaved] = useState(() => readProgress(key));
   const [draftColor, setDraftColor] = useState(saved || 'red');
   const lessons = useMemo(() => getSchedule(edition), [edition]);
@@ -118,12 +131,12 @@ export default function Series({ children }) {
     : !panel && !children ? 'capa' : '';
 
   useEffect(() => {
-    recordView(visitor, path, view);
-  }, [visitor, path, view]);
+    if (!sandbox) recordView(visitor, path, view);
+  }, [visitor, path, view, sandbox]);
 
   function finishMission(color) {
     setSaved(color);
-    recordView(visitor, path, 'missao:concluida');
+    if (!sandbox) recordView(visitor, path, 'missao:concluida');
   }
   const link = url => /^https?:\/\//i.test(url) ? url : home + '/' + url.replace(/^\//, '');
 
@@ -165,6 +178,26 @@ export default function Series({ children }) {
 
   return (
     <>
+      {sandbox && (
+        <section aria-label="Área de teste" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-white/10 bg-[#10141b] px-1 py-1.5 text-xs text-gray-200 sm:gap-x-5">
+          <div className="flex items-center gap-2">
+            <strong className="hidden text-emerald-300 sm:inline">Área de teste</strong>
+            <span className="text-emerald-300 sm:text-gray-300"><span className="hidden sm:inline">Turma fictícia · </span>Chat simulado</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex rounded-lg bg-black/40 p-1">
+              {['teste', 'teste-retorno'].map((route, index) => (
+                <Link key={route} aria-current={path === 'previa/' + route ? 'page' : undefined} to={'/previa/' + route}
+                  className="rounded-md px-2 py-2 hover:bg-white/10 aria-[current=page]:bg-white/15 aria-[current=page]:text-white">
+                  {index ? 'Após' : 'Antes'}<span className="sr-only sm:not-sr-only">{index ? ' a Aula 1' : ' da Aula 1'}</span>
+                </Link>
+              ))}
+            </div>
+            <button className="px-1 py-2 underline underline-offset-4" onClick={restartDemo}>Recomeçar</button>
+          </div>
+          {storageError && <span role="alert">O navegador bloqueou a limpeza do teste.</span>}
+        </section>
+      )}
       {!children && <InitialBanner bannerData={edition.initialBanner} instancePath={path} />}
       {!children && <PromoBanner banner={edition.banner} enabled={edition.bannerEnabled} onToggle={toggleBannerVisibility} />}
       <div className={'series' + (hasPromo ? ' withPromo' : '') + (children ? ' subnav' : '')}>
@@ -192,7 +225,7 @@ export default function Series({ children }) {
                   </>}
                   <span>{lessons.length === 1 ? '1 aula' : lessons.length + ' aulas'} ao vivo</span>
                 </div>
-                <p className="synopsis">{saved && next && !started ? 'Missão Zero concluída! Na primeira aula, você e o Rodolfo vão construir a primeira tela do seu projeto.' : edition.subtitle || 'Crie seu primeiro projeto com programação e IA, mesmo que você nunca tenha escrito uma linha de código.'}</p>
+                <p className="synopsis">{saved && next && !started ? 'Missão Zero concluída! Na primeira aula, você e o Rodolfo vão construir a primeira tela do seu projeto.' : edition.subtitle || seriesDefaults.subtitle}</p>
                 <div className="row actions">
                   {actionUrl && (started || !next)
                     ? <a className="btn primary" href={link(actionUrl)}><Icon name="play" />{primary?.url ? primary.text : 'Assistir à ' + lessonLabel(started)}</a>
@@ -248,7 +281,7 @@ export default function Series({ children }) {
             {panel === 'reminder' && <Lesson lesson={selected} path={path} upcoming={selected.start > now} />}
           </Dialog>
         )}
-        {ai && <Giovanna key={cohort} cohort={cohort} lessons={lessons} welcome={welcome && !started} open={panel === 'chat'} close={close} saved={saved} mission={mission} next={next} remind={remind} />}
+        {ai && <Giovanna key={cohort} cohort={cohort} lessons={lessons} previewReply={sandbox && edition.previewReply} welcome={welcome && !started} open={panel === 'chat'} close={close} saved={saved} mission={mission} next={next} remind={remind} />}
       </div>
       {currentLesson ? (
         <main className="series">
@@ -258,21 +291,22 @@ export default function Series({ children }) {
           </div>
         </main>
       ) : children && <div className="seriesSubpage">{children}</div>}
+      {!children && edition.aboutCourse && <AboutCourse aboutData={edition.aboutCourse} homeButtons={edition.homeButtons} basePath={home} />}
       <div className="series">
         <footer>
           <div className="flex">{logo}{edition.name}</div>
           {customLinks}
           {whatsapp?.enabled && whatsapp.url && <a href={whatsapp.url} target="_blank" rel="noreferrer">{whatsapp.text}</a>}
-          <label className="shareViews">
+          {!sandbox && <SupportBubble />}
+          {!sandbox && <label className="shareViews">
             <input type="checkbox" checked={Boolean(visitor)} onChange={event => consent(event.target.checked)} />
             <span>Compartilhar as telas que visitei nesta turma com o Oráculo do DevClub para melhorar as aulas.
               <small>Opcional. Usamos um identificador aleatório, sem enviar suas conversas. Desmarque para interromper.</small>
               {storageError && <small role="alert">O navegador não salvou a preferência. O envio está pausado nesta página.</small>}
             </span>
-          </label>
+          </label>}
         </footer>
       </div>
-      {!children && edition.aboutCourse && <AboutCourse aboutData={edition.aboutCourse} homeButtons={edition.homeButtons} basePath={home} />}
     </>
   );
 }

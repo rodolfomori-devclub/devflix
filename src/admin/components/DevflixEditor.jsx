@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useAdmin } from '../contexts/AdminContext';
 import DevflixCard from './DevflixCard';
 
-import { fromBrasilia, toBrasilia } from '../../series/schedule';
+import { fromBrasilia, seriesDefaults, toBrasilia } from '../../series/schedule';
 
 // As datas do painel são sempre de Brasília, inclusive para quem opera fora do Brasil.
 const calculateClassDates = (aula1Date) => {
@@ -63,6 +63,7 @@ const DevflixEditor = () => {
     }
 
     const newDevflix = {
+      ...seriesDefaults,
       name: name.trim(),
       path,
       theme: 'series-2027',

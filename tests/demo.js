@@ -1,15 +1,15 @@
 // Apenas "yarn dev --mode demo". Sem conexão com o Firebase da operação.
-const lessons = ['Seu primeiro código', 'Do código à tela', 'Programando com IA', 'Seu projeto no ar'];
+import { seriesDefaults } from '../src/series/schedule.js';
+
 const instance = {
   name: 'Janeiro 2027',
   path: 'previa-2027',
-  title: 'Programador do Futuro + IA',
+  ...seriesDefaults,
   theme: 'series-2027',
   isPublished: true,
   bannerEnabled: false,
   banner: {},
-  classDates: Object.fromEntries(lessons.map((_, i) => [`aula${i + 1}`, `2027-01-${11 + i}T20:00:00-03:00`])),
-  classes: lessons.map((title, i) => ({ id: String(i + 1), title })),
+  classDates: Object.fromEntries(seriesDefaults.classes.map((_, i) => [`aula${i + 1}`, `2027-01-${11 + i}T20:00:00-03:00`])),
   materials: [{ classId: '1', items: [{ title: 'Referência de CSS', type: 'link', url: 'https://developer.mozilla.org/pt-BR/docs/Web/CSS' }] }],
   headerButtonsConfig: {
     home: { enabled: true, label: 'Início' },
@@ -20,6 +20,7 @@ const instance = {
 };
 
 const instances = new Map([[instance.path, instance]]);
+
 export const getFirestore = () => null;
 export const getStorage = () => null;
 export const collection = (_, name) => name;
