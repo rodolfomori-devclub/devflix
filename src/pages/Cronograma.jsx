@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { toBrasilia } from '../series/schedule';
 import { useDevflix } from '../contexts/DevflixContext';
 import { getCronogramaDescriptions } from '../firebase/firebaseService';
+import Loading from '../components/Loading';
 import PromoBanner from '../components/PromoBanner';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
 
@@ -115,13 +116,7 @@ const Cronograma = () => {
   // Padding top baseado no countdown
   const contentPadding = getContentPadding();
 
-  if (isLoading) {
-    return (
-      <div className={`min-h-screen bg-netflix-black ${contentPadding} flex items-center justify-center`}>
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-netflix-red"></div>
-      </div>
-    );
-  }
+  if (isLoading) return <Loading />;
 
   return (
     <div className={`min-h-screen bg-netflix-black ${contentPadding} pb-20`}>

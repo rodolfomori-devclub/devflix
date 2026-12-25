@@ -1,6 +1,7 @@
 // src/pages/Materiais.jsx (updated with WhatsApp button)
 import { motion as Motion } from 'framer-motion';
 import { useDevflix } from '../contexts/DevflixContext';
+import Loading from '../components/Loading';
 import PromoBanner from '../components/PromoBanner';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
 
@@ -98,13 +99,7 @@ const Materiais = () => {
     };
   });
   
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center h-screen bg-netflix-black">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-netflix-red"></div>
-      </div>
-    );
-  }
+  if (isLoading) return <Loading />;
   
   if (error) {
     return (

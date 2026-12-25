@@ -1,13 +1,51 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0d" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0a0d'/%3E%3Cpath fill='%23f21b28' fill-rule='evenodd' d='M9 4h7q7 0 7 7v10q0 7-7 7H9zM15 9v14h1q2 0 2-3v-8q0-3-2-3z'/%3E%3C/svg%3E" />
+    <link rel="preload" href="/series/anton.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/series/manrope.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Outfit:wght@300;400;500;600;700;800;900&amp;family=Space+Grotesk:wght@300;400;500;600;700&amp;display=swap" />
     <title>DevFlix</title>
+    <style>
+      @font-face{font-family:Anton;src:url(/series/anton.woff2) format('woff2');font-display:swap}
+      html{background:#0a0a0d}
+      #root:not(:empty) + .devflix-loading,body:has(#root .devflix-loading) #dc-whatsapp-bubble{display:none}
+      .devflix-loading {
+        position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;
+        background:radial-gradient(ellipse 52% 42% at 50% 53%,#10221d70,transparent),#090a0d;
+      }
+      .devflix-loading div {
+        position:relative;color:#f7f6f6;letter-spacing:-.018em;
+        font:400 clamp(56px,8.5vw,104px)/1 Anton,Impact,sans-serif;
+      }
+      .devflix-loading span{color:#f21b28}
+      .devflix-loading div::before,.devflix-loading div::after {
+        content:'';position:absolute;left:0;right:0;bottom:-.36em;height:2px;border-radius:2px;
+        background:#ffffff16;
+      }
+      .devflix-loading div::after {
+        background:linear-gradient(90deg,transparent,#39ea77 38%,#ceffdf 50%,#39ea77 62%,transparent);
+        filter:drop-shadow(0 0 6px #39ea77);transform:scaleX(.55);
+      }
+      @media (prefers-reduced-motion:no-preference) {
+        .devflix-loading div::after{animation:devflix-scan 1.25s ease-in-out infinite alternate}
+        @keyframes devflix-scan {
+          from{transform:translateX(-34%) scaleX(.32)}
+          50%{transform:scaleX(.75)}
+          to{transform:translateX(34%) scaleX(.32)}
+        }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <div class="devflix-loading" role="status" aria-label="Carregando DevFlix">
+      <div aria-hidden="true"><span>DEV</span>FLIX</div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -38,6 +38,43 @@ async function openPage(t, width = 1440, timezoneId = 'America/Sao_Paulo') {
   return page;
 }
 
+test('a abertura aparece antes do JavaScript, permanece na rede lenta e respeita movimento reduzido', async t => {
+  const page = await openPage(t, 390);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const main = Promise.withResolvers();
+  const series = Promise.withResolvers();
+  await page.route('**/src/main.jsx*', async route => {
+    await main.promise;
+    await route.continue();
+  });
+  await page.route('**/src/series/Series.jsx*', async route => {
+    await series.promise;
+    await route.continue();
+  });
+  const loader = page.getByRole('status', { name: 'Carregando DevFlix' });
+  try {
+    const boot = page.waitForRequest('**/src/main.jsx*');
+    await page.goto(origin + 'previa-2027', { waitUntil: 'commit' });
+    await boot;
+    await loader.waitFor();
+    assert.equal(await page.locator('link[href*="fonts.googleapis.com"][media="print"]').count(), 1);
+    const pending = page.waitForRequest('**/src/series/Series.jsx*');
+    main.resolve();
+    await pending;
+    assert.equal(await page.locator('link[rel="preload"][href="/series/lineup.webp"]').count(), 1);
+    await page.waitForTimeout(3200);
+    assert.equal(await loader.isVisible(), true);
+    assert.equal(await loader.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+    assert.equal(await page.locator('#dc-whatsapp-bubble').isVisible(), false);
+    assert.doesNotMatch(await loader.innerText(), /%/);
+  } finally {
+    main.resolve();
+    series.resolve();
+  }
+  await page.locator('.feature').waitFor();
+  assert.equal(await loader.isVisible(), false);
+});
+
 test('o retorno do Vault troca o código uma vez e abre o admin sem outro login', async t => {
   const page = await openPage(t);
   let exchanges = 0;

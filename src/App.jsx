@@ -1,6 +1,7 @@
 // src/App.jsx (updated with optimized loading)
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, Outlet, useMatch, useParams } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
+import { preload } from 'react-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Loading from './components/Loading';
@@ -64,7 +65,10 @@ function EditionLayout() {
 function EditionContent() {
   const { currentDevflix, isLoading } = useDevflix();
   const home = useMatch('/:path');
-  if (isLoading && !currentDevflix) return <Loading />;
+  if (isLoading && !currentDevflix) {
+    if (home) preload('/series/lineup.webp', { as: 'image', fetchPriority: 'high' });
+    return <Loading />;
+  }
   return (
     <Suspense fallback={<Loading />}>
       {currentDevflix?.theme === 'series-2027' ? (
