@@ -210,7 +210,7 @@ const Cronograma = () => {
                   >
                     {/* Imagem da aula */}
                     <div className="relative aspect-video overflow-hidden">
-                      {currentDevflix.theme === 'series-2027' && (!aula.coverImage || aula.coverImage.startsWith('/images/')) ? (
+                      {(!aula.coverImage || aula.coverImage.startsWith('/images/')) ? (
                         <div className="series" aria-hidden="true">
                           <span className={`still c${(aula.classId - 1) % 4}`} />
                         </div>

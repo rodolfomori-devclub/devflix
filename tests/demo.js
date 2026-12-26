@@ -19,7 +19,10 @@ const instance = {
   },
 };
 
-const instances = new Map([[instance.path, instance]]);
+const instances = new Map([
+  [instance.path, instance],
+  ['dev23-27', { ...instance, path: 'dev23-27', theme: 'classic' }],
+]);
 
 export const getFirestore = () => null;
 export const getStorage = () => null;

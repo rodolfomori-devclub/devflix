@@ -1,21 +1,17 @@
 // src/App.jsx (updated with optimized loading)
-import { BrowserRouter as Router, Routes, Route, Link, Navigate, Outlet, useMatch, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, Outlet, useMatch, useParams } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import { preload } from 'react-dom';
-import Navbar from './components/Navbar';
-import Footer from './components/Footer';
 import Loading from './components/Loading';
 import ErrorPageStandalone from './pages/ErrorPageStandalone';
 import ErrorRouteHandler from './pages/ErrorRouteHandler';
 
 // Lazy loaded components
 const Series = lazy(() => import('./series/Series'));
-const Home = lazy(() => import('./pages/Home'));
 const Materiais = lazy(() => import('./pages/Materiais'));
 const Cronograma = lazy(() => import('./pages/Cronograma'));
 const Aquecimento = lazy(() => import('./pages/Aquecimento'));
 const OAuthCallback = lazy(() => import('./pages/OAuthCallback'));
-import CountdownBanner from './components/CountdownBanner';
 
 // Admin components - lazy loaded
 const AdminLayout = lazy(() => import('./admin/components/AdminLayout'));
@@ -57,8 +53,17 @@ const AulaPage = ({ match }) => {
   );
 };
 
+const januaryPath = 'dev23-27';
+
+function JanuaryRedirect() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '/' + januaryPath, search, hash }} replace />;
+}
+
 function EditionLayout({ preview = false }) {
   const { path } = useParams();
+  const localDemo = import.meta.env.DEV && import.meta.env.MODE === 'demo' && path.startsWith('previa-');
+  if (!preview && !localDemo && path !== januaryPath) return <JanuaryRedirect />;
   return (
     <DevflixProvider key={preview ? 'previa/' + path : path} preview={preview}>
       <EditionContent preview={preview} />
@@ -75,30 +80,14 @@ function EditionContent({ preview }) {
   }
   return (
     <Suspense fallback={<Loading />}>
-      {currentDevflix?.theme === 'series-2027' ? (
-        <Series>{!home && <Outlet />}</Series>
-      ) : (
-        <>
-          <CountdownBanner />
-          <Navbar />
-          <main className="flex-grow"><Outlet /></main>
-          <Footer />
-        </>
-      )}
+      {currentDevflix && <Series>{!home && <Outlet />}</Series>}
     </Suspense>
   );
 }
 
 function Entry() {
   const { currentUser } = useAuth();
-  if (currentUser) return <Navigate to="/admin/dev" replace />;
-  return (
-    <main className="min-h-screen flex flex-col items-center justify-center gap-6 px-6 text-center">
-      <h1 className="text-4xl font-bold"><span className="text-netflix-red">DEV</span>FLIX</h1>
-      <p>Para assistir às aulas, abra o link enviado para a sua turma.</p>
-      <Link className="btn-primary" to="/admin/dev">Acessar painel</Link>
-    </main>
-  );
+  return currentUser ? <Navigate to="/admin/dev" replace /> : <JanuaryRedirect />;
 }
 
 function App() {
@@ -234,7 +223,6 @@ function App() {
                 <Route path="materiais" element={<Materiais />} />
               </Route>
               <Route path="/:path" element={<EditionLayout />}>
-                <Route index element={<Home />} />
                 <Route path="materiais" element={<Materiais />} />
                 <Route path="cronograma" element={<Cronograma />} />
                 <Route path="aquecimento" element={<Aquecimento />} />

@@ -217,13 +217,14 @@ test('o atalho /admin inicia login protegido em vez de procurar uma turma', asyn
   assert.equal(params.get('code_challenge_method'), 'S256');
 });
 
-test('o endereço sem turma permite abrir o login do admin e não vira um 404', async t => {
+test('a entrada e links antigos levam a janeiro sem perder a campanha', async t => {
   const page = await openPage(t);
-  await page.goto(origin);
-  await page.locator('h1').first().waitFor();
-  const entry = page.getByRole('link', { name: 'Acessar painel' });
-  assert.equal(await entry.count(), 1);
-  assert.equal(await entry.getAttribute('href'), '/admin/dev');
+  for (const path of ['', 'dev22-26', 'outra-turma/aula/2']) {
+    await page.goto(origin + path + '?utm_source=teste');
+    await page.waitForURL(origin + 'dev23-27?utm_source=teste');
+    await page.locator('.series .feature').waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Começar Missão Zero' }).count(), 1);
+  }
 });
 
 test('o cronograma e o lembrete mostram Brasília mesmo em outro fuso', async t => {
@@ -243,10 +244,10 @@ test('despublicar a turma invalida a cópia local antes de reabrir a capa', asyn
     await db.updateDevflixInstance('previa-2027', { isPublished: false });
   });
   await page.evaluate(() => {
-    history.pushState({}, '', '/');
+    history.pushState({}, '', '/previa/teste');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
-  await page.getByRole('link', { name: 'Acessar painel' }).waitFor();
+  await page.waitForURL('**/previa/teste');
   await page.goBack();
   await page.waitForURL('**/error?**403');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('devflix-previa-2027')), null);
@@ -265,7 +266,7 @@ test('a troca de semana copia o visual, usa datas novas e mantém a cópia priva
       headerLinks: [{ visible: false, scheduledVisibility: when }],
       banner: { scheduledVisibility: when },
     });
-    const id = await db.duplicateDevflixInstance('previa-2027', 'semana-2', 'Semana seguinte', dates);
+    const id = await db.duplicateDevflixInstance('previa-2027', 'previa-semana-2', 'Semana seguinte', dates);
     return db.getDevflixById(id);
   });
   const shifted = '2027-01-18T22:30:00.000Z';
@@ -393,28 +394,28 @@ test('Giovanna recebe texto progressivo, preserva a sessão e recupera a pergunt
   assert.equal(await page.locator('iframe').count(), 0);
 });
 
-test('a turma clássica não recebe a nova capa e desativar a IA retira o chat', async t => {
+test('o tema antigo também usa a nova capa e desativar a IA retira o chat', async t => {
   const page = await openPage(t);
   await page.goto(origin + 'previa-2027');
   await page.locator('.series .feature').waitFor();
   for (const theme of ['series-2027', 'classic']) {
     await page.evaluate(async theme => {
       const db = await import('/src/firebase/firebaseService.js');
-      const path = 'turma-' + theme;
+      const path = 'previa-turma-' + theme;
       const id = await db.duplicateDevflixInstance('previa-2027', path, theme, {});
       await db.updateDevflixInstance(id, { theme, isPublished: true, headerButtonsConfig: { aiChat: { enabled: false } } });
       window.history.pushState({}, '', '/' + path);
       window.dispatchEvent(new PopStateEvent('popstate'));
     }, theme);
-    await page.locator(theme === 'classic' ? 'nav.fixed' : '.series .feature').waitFor();
+    await page.locator('.series .feature').waitFor();
     await page.getByRole('link', { name: 'Home', exact: true }).first().waitFor();
-    assert.equal(await page.locator('.series .feature').count(), theme === 'classic' ? 0 : 1);
+    assert.equal(await page.locator('.series .feature').count(), 1);
     assert.equal(await page.getByRole('button', { name: 'Giovanna', exact: true }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Fale com a IA', exact: true }).count(), 0);
   }
 });
 
-test('painel salva o visual na turma após login completo e abre de novo sem nova autorização', async t => {
+test('painel mantém apenas o visual novo após login completo e abre de novo sem nova autorização', async t => {
   const page = await openPage(t);
   let logins = 0;
   let exchanges = 0;
@@ -442,16 +443,8 @@ test('painel salva o visual na turma após login completo e abre de novo sem nov
   assert.ok(await saveAbout.isEnabled());
   await page.getByRole('link', { name: 'Configurações', exact: true }).click();
   const theme = page.getByRole('combobox', { name: 'Visual da turma' });
-  await theme.waitFor();
-  assert.equal(await theme.inputValue(), 'series-2027');
-  for (const value of ['classic', 'series-2027']) {
-    await theme.selectOption(value);
-    await page.waitForFunction(async target => {
-      const db = await import('/src/firebase/firebaseService.js');
-      return (await db.getDevflixById('previa-2027')).theme === target;
-    }, value);
-    assert.equal(await theme.inputValue(), value);
-  }
+  await page.getByRole('heading', { name: 'Personalização' }).waitFor();
+  assert.equal(await theme.count(), 0);
   await page.goto(origin);
   await page.waitForURL(origin + 'admin/dev');
   await page.getByRole('heading', { name: 'Painel Principal' }).waitFor();
@@ -598,9 +591,9 @@ test('trocar a turma separa introdução, cor e conversas, inclusive ao pedir aj
   await page.waitForFunction(() => !document.querySelector('#talk input').readOnly);
   await page.evaluate(async () => {
     const db = await import('/src/firebase/firebaseService.js');
-    const id = await db.duplicateDevflixInstance('previa-2027', 'semana-2', 'Semana seguinte', { aula1: '2027-01-18T23:00:00.000Z' });
+    const id = await db.duplicateDevflixInstance('previa-2027', 'previa-semana-2', 'Semana seguinte', { aula1: '2027-01-18T23:00:00.000Z' });
     await db.updateDevflixInstance(id, { isPublished: true });
-    history.pushState({}, '', '/semana-2#consumo');
+    history.pushState({}, '', '/previa-semana-2#consumo');
     window.dispatchEvent(new PopStateEvent('popstate'));
   });
   await page.getByText('0 respostas', { exact: true }).waitFor();

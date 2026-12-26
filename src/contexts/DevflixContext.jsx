@@ -5,7 +5,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getDevflixByPath, resolveHeaderButtons } from '../firebase/firebaseService';
-import SupportBubble from '../components/SupportBubble';
 
 const DevflixContext = createContext(undefined);
 
@@ -175,7 +174,6 @@ export const DevflixProvider = ({ children, preview = false }) => {
 
   return (
     <DevflixContext.Provider value={value}>
-      {currentDevflix && currentDevflix.theme !== 'series-2027' && <SupportBubble />}
       {children}
     </DevflixContext.Provider>
   );

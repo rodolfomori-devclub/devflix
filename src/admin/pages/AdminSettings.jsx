@@ -1,5 +1,6 @@
 // src/admin/pages/AdminSettings.jsx (updated with PublishStatusEditor)
 import { useEffect, useState } from 'react';
+import { seriesDefaults } from '../../series/schedule';
 import { useAdmin } from '../contexts/AdminContext';
 import PublishStatusEditor from '../components/PublishStatusEditor';
 
@@ -15,8 +16,7 @@ const formatDateDisplay = (isoDate) => {
 const AdminSettings = () => {
   const { isLoading, currentDevflix, updateDevflixInstance, devflixInstances } = useAdmin();
   const [baseUrl, setBaseUrl] = useState('');
-  const [savingTheme, setSavingTheme] = useState(false);
-  const displayTitle = currentDevflix?.title || (currentDevflix?.theme === 'series-2027' ? 'Programador do Futuro + IA' : 'Missão Programação do Zero');
+  const displayTitle = currentDevflix?.title || seriesDefaults.title;
   const [mainTitle, setMainTitle] = useState('');
   const [isEditingTitle, setIsEditingTitle] = useState(false);
 
@@ -44,17 +44,6 @@ const AdminSettings = () => {
     );
   }
   
-  const changeTheme = async (event) => {
-    setSavingTheme(true);
-    try {
-      await updateDevflixInstance(currentDevflix.id, { theme: event.target.value });
-    } catch (error) {
-      alert('Erro ao salvar o visual da turma. ' + error.message);
-    } finally {
-      setSavingTheme(false);
-    }
-  };
-
   const handleSaveTitle = async () => {
     if (!currentDevflix) return;
 
@@ -116,22 +105,7 @@ const AdminSettings = () => {
           
           {currentDevflix ? (
             <div className="space-y-4">
-              <label className="block">
-                Visual da turma
-                <select
-                  value={currentDevflix.theme || 'classic'}
-                  disabled={savingTheme}
-                  onChange={changeTheme}
-                  className="block mt-2 bg-netflix-black border border-gray-700 rounded px-3 py-2 text-white"
-                >
-                  <option value="classic">Clássico</option>
-                  <option value="series-2027">DevFlix 2027 • Capa coletiva e Missão Zero</option>
-                </select>
-              </label>
-              <p className="text-gray-400 text-sm">
-                Ao duplicar a turma, o visual é mantido. As datas e os lembretes seguem o novo cronograma.
-              </p>
-              {import.meta.env.DEV && import.meta.env.MODE === 'demo' && currentDevflix.theme === 'series-2027' && (
+              {import.meta.env.DEV && import.meta.env.MODE === 'demo' && (
                 <a className="inline-block underline" href={`/${encodeURIComponent(currentDevflix.path)}#consumo`}>
                   Consumo da Giovanna · Simulação local
                 </a>
