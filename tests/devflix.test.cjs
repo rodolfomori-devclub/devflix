@@ -673,6 +673,11 @@ test('DEV23 mantém a Aula 1 na capa e nas páginas internas às 19h45 e às 20h
         await page.getByRole('button', { name: 'Giovanna', exact: true }).click();
         assert.equal(await page.locator('#chips a').getAttribute('href'), room);
         assert.doesNotMatch(await page.locator('#chips').innerText(), /Próxima aula/);
+        assert.ok(await page.locator('#panel video').evaluate(clip => clip.paused));
+        await page.getByRole('button', { name: 'Onde assisto às aulas?' }).click();
+        assert.match(await page.locator('#thread').innerText(), /YouTube/);
+        assert.match(await page.locator('#thread').innerText(), time === '22:45' ? /Entrar na Aula 1/ : /Assistir à Aula 1/);
+        assert.doesNotMatch(await page.locator('#thread').innerText(), /Ativar lembrete/);
       }
     }
   }
@@ -745,10 +750,112 @@ test('Giovanna do DEV23 apresenta as quatro aulas, o lembrete e o sininho, com o
   }
   await page.keyboard.press('Escape');
   await page.locator('.profile').click();
+  await page.waitForFunction(() => document.querySelector('#panel video')?.currentTime > 0, null, { timeout: 3500 });
+  await page.getByRole('button', { name: 'Pular apresentação' }).click();
   assert.equal(await video.evaluate(clip => clip.paused), true);
   await page.keyboard.press('Escape');
   await play.click();
   await page.getByRole('button', { name: 'Pular apresentação' }).waitFor();
+});
+
+test('DEV23 inicia a Giovanna ao pedir ajuda, mesmo com progresso salvo, e preserva a conversa ao voltar', async t => {
+  const page = await openPage(t, 375);
+  await page.goto(origin + 'dev23-27');
+  await page.locator('.starter').click();
+  await page.getByRole('button', { name: 'purple' }).click();
+  await page.getByRole('button', { name: 'Concluir missão' }).click();
+  await page.getByRole('button', { name: 'Conversar com a Giovanna' }).click();
+  await page.waitForFunction(() => document.querySelector('#panel video')?.currentTime > 0, null, { timeout: 3500 });
+  const clip = page.locator('#panel video');
+  assert.ok(await clip.evaluate(v => !v.muted && !v.paused && getComputedStyle(v).opacity === '1'));
+  await page.getByRole('button', { name: 'Posso assistir pelo celular?' }).click();
+  assert.ok(await clip.evaluate(v => v.paused));
+  await page.keyboard.press('Escape');
+  await page.locator('.profile').click();
+  await page.locator('#thread').filter({ hasText: /computador/ }).waitFor();
+  assert.ok(await clip.evaluate(v => v.paused));
+  await page.reload();
+  await page.locator('.starter').click();
+  await page.getByRole('button', { name: 'Pedir ajuda' }).click();
+  await page.waitForFunction(() => document.querySelector('#panel video')?.currentTime > 0, null, { timeout: 3500 });
+});
+
+test('DEV23 abre pelo link direto com legenda e permite ativar o som quando o navegador bloqueia o áudio', async t => {
+  const page = await openPage(t, 360);
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    let interacted = false;
+    window.addEventListener('pointerdown', () => { interacted = true; }, { once: true });
+    HTMLMediaElement.prototype.play = function () {
+      if (!this.muted && !interacted) return Promise.reject(new DOMException('Autoplay', 'NotAllowedError'));
+      return play.call(this);
+    };
+  });
+  await page.goto(origin + 'dev23-27#giovanna');
+  const video = page.locator('#panel video');
+  await page.waitForFunction(() => document.querySelector('#panel video')?.currentTime > 0, null, { timeout: 3500 });
+  assert.ok(await video.evaluate(clip => clip.muted && !clip.paused));
+  assert.match(await page.locator('.gioHeadline').innerText(), /Giovanna/);
+  await page.getByRole('button', { name: 'Ativar som' }).click();
+  assert.ok(await video.evaluate(clip => !clip.muted && !clip.paused));
+  await page.getByRole('textbox', { name: 'Digite uma pergunta' }).fill('Olá');
+  assert.ok(await video.evaluate(clip => clip.paused));
+});
+
+test('DEV23 responde às dúvidas digitadas sobre o evento sem consultar o chat geral', async t => {
+  const page = await openPage(t, 390);
+  const sent = [];
+  page.on('request', req => { if (req.url().includes('/api/chat/')) sent.push(req.url()); });
+  await page.goto(origin + 'dev23-27#giovanna');
+  const field = page.getByRole('textbox', { name: 'Digite uma pergunta' });
+  for (const [question, expected] of [
+    ['onde vao ser as aulas ?', /ao vivo no YouTube.*11 de janeiro.*20h.*Brasília.*Ativar lembrete/s],
+    ['Vai ser no Zoom ou na plataforma?', /YouTube/],
+    ['Em que site eu vejo a aula?', /YouTube/],
+    ['Onde assisto a aula 2?', /YouTube.*Aula 2.*12 jan/s],
+    ['Me manda o link da live', /Ativar lembrete no YouTube/],
+    ['E o link?', /YouTube/],
+    ['é ao vivo?', /ao vivo no YouTube/],
+    ['quando começa?', /11 jan.*20h/],
+    ['O que vou aprender?', /Rodolfo.*código/],
+    ['Se eu sair do grupo perco o acesso?', /avisos.*DevFlix/s],
+    ['E quem só tem celular?', /celular.*computador/s],
+    ['Tem que pagar?', /gratuitas/],
+    ['Sou iniciante. Preciso fazer a missão zero antes?', /opcional/],
+    ['Quais os dias e horários?', /11 jan.*14 jan.*Brasília/s],
+    ['Quando é a aula 3?', /13 jan.*20h/],
+    ['Vai ficar gravado?', /não tenho confirmação/i],
+    ['E o certificado?', /não tenho confirmação/i],
+    ['Onde baixo os PDFs?', /Materiais de apoio/],
+    ['Preciso instalar algo?', /instalar.*YouTube/s],
+    ['Onde vão ser as aulas? teste@example.com', /dados pessoais/],
+  ]) {
+    await field.fill(question);
+    await field.press('Enter');
+    await page.waitForFunction(() => !document.querySelector('#talk input').readOnly);
+    const answer = await page.locator('#thread .speech:not(.me)').last().innerText();
+    assert.match(answer, expected, question + ' → ' + answer);
+  }
+  assert.deepEqual(sent, []);
+  assert.doesNotMatch(await page.locator('#thread').innerText(), /teste@example/);
+  await page.goto(origin + 'dev23-27?hora=23:00#giovanna');
+  await field.fill('Onde vão acontecer as aulas?');
+  await field.press('Enter');
+  await page.locator('#thread').filter({ hasText: /YouTube.*DevFlix/s }).waitFor({ timeout: 2500 });
+  assert.doesNotMatch(await page.locator('#thread').innerText(), /Ativar lembrete/);
+});
+
+test('DEV23 mantém as perguntas de programação no chat mesmo quando citam links ou celular', async t => {
+  const page = await openPage(t);
+  await page.goto(origin + 'dev23-27#giovanna');
+  const field = page.getByRole('textbox', { name: 'Digite uma pergunta' });
+  for (const text of ['Como crio um link no HTML?', 'Como ajustar o botão no celular com CSS?', 'Quando vou conseguir meu primeiro emprego?']) {
+    const request = page.waitForRequest('**/api/chat/stream', { timeout: 2500 });
+    await field.fill(text);
+    await field.press('Enter');
+    assert.equal((await request).postDataJSON().message, text);
+    await page.waitForFunction(() => !document.querySelector('#talk input').readOnly);
+  }
 });
 
 test('sem horário de encerramento, a sala continua em destaque até meia-noite de Brasília', async () => {

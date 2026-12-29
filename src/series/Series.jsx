@@ -120,7 +120,8 @@ export default function Series({ children }) {
   const next = dated.find(lesson => lesson.start > now);
   const started = dated.filter(lesson => lesson.start <= now).at(-1);
   const first = dated.find(lesson => String(lesson.id) === '1');
-  const opening = path === 'dev23-27' && firstLessonWindow(first, now);
+  const dev23 = path === 'dev23-27';
+  const opening = dev23 && firstLessonWindow(first, now);
   const entering = opening && opening.entering;
   const change = opening ? opening.change : next?.start;
   const track = action => { if (!sandbox) recordView(visitor, path, 'clique:' + action + ':1'); };
@@ -129,6 +130,7 @@ export default function Series({ children }) {
     onClick: () => track(entering ? 'sala' : 'lembrete'),
   };
   const entry = opening && {
+    label: opening.label,
     text: opening.text,
     button: <a className="btn primary" {...youtube}><Icon name={entering ? 'play' : 'bell'} />{opening.label}</a>,
     calendar: !entering && <a className="textlink agenda" href={calendarLink(first, path)}
@@ -322,7 +324,7 @@ export default function Series({ children }) {
             {panel === 'reminder' && <Lesson lesson={selected} path={path} entry={selected.id === first?.id && entry} upcoming={selected.start > now} />}
           </Dialog>
         )}
-        {ai && <Giovanna key={cohort} cohort={cohort} lessons={lessons} previewReply={sandbox && edition.previewReply} entry={entry} entering={entering} welcome={!started && !entering && welcome} open={panel === 'chat'} close={close} saved={saved} mission={mission} next={next} remind={remind} />}
+        {ai && <Giovanna key={cohort} cohort={cohort} lessons={lessons} previewReply={sandbox && edition.previewReply} dev23={dev23} entry={entry} entering={entering} welcome={!started && !entering && welcome} open={panel === 'chat'} close={close} saved={saved} mission={mission} next={next} remind={remind} />}
       </div>
       {currentLesson ? (
         <main className="series">

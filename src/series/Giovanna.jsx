@@ -3,7 +3,7 @@ import Dialog from './Dialog';
 import Icon from './Icon';
 import Scene from './Scene';
 import { recordReply } from './usage';
-import { guided, streamReply, localReply } from './chat';
+import { eventDetails, guided, streamReply, localReply } from './chat';
 import { lessonDay, lessonTime } from './schedule';
 
 function Reply({ text }) {
@@ -40,7 +40,7 @@ const welcomeCaptions = [
   { until: Infinity, text: 'Combinado?' },
 ];
 
-export default function Giovanna({ open, close, saved, mission, lessons, next, remind, welcome, cohort, previewReply, entry, entering }) {
+export default function Giovanna({ open, close, saved, mission, lessons, next, remind, welcome, cohort, previewReply, dev23, entry, entering }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [reply, setReply] = useState('');
@@ -54,10 +54,12 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
   const mic = useRef(null);
   const heard = useRef(false);
   const [listening, setListening] = useState(false);
+  const [muted, setMuted] = useState(false);
   const [caption, setCaption] = useState('');
   const [notice, setNotice] = useState('');
   const captions = entry ? welcomeCaptions : missionCaptions;
-  const introKey = (entry ? 'devflix:intro:boas-vindas:' : 'devflix:intro:serenity:') + cohort;
+  const introKey = entry ? null : 'devflix:intro:serenity:' + cohort;
+  const autoStart = welcome === 'replay' || Boolean(entry && !entering && !messages.length && !error);
   const started = messages.length > 0 && !caption;
 
   function silence() {
@@ -67,10 +69,15 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
 
   function play() {
     const clip = video.current;
+    clip.muted = false;
     clip.currentTime = 0;
     setNotice('');
     clip.play().catch(err => {
-      if (err.name !== 'AbortError') setNotice('Toque em Ouvir apresentação ou continue por texto.');
+      if (err.name !== 'NotAllowedError' || clip !== video.current) throw err;
+      clip.muted = true;
+      return clip.play();
+    }).catch(err => {
+      if (clip === video.current && err.name !== 'AbortError') setNotice('Toque em Ouvir apresentação ou continue por texto.');
     });
   }
 
@@ -78,8 +85,8 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
     if (!open) return;
     const clip = video.current;
     setNotice('');
-    if (welcome === 'replay') play();
-    else if (welcome && !saved && !conversation.current && !heard.current) {
+    if (autoStart) play();
+    else if (introKey && welcome && !saved && !conversation.current && !heard.current) {
       try {
         heard.current = localStorage.getItem(introKey) === '1';
       } catch {
@@ -89,14 +96,20 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
     }
     return () => {
       clip.pause();
-      request.current?.abort('stop');
       setCaption('');
+    };
+  }, [open, autoStart, welcome, saved, introKey]);
+
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      request.current?.abort('stop');
       const recognition = mic.current;
       mic.current = null;
       recognition?.abort();
       setListening(false);
     };
-  }, [open, welcome, saved, introKey]);
+  }, [open]);
 
   function dictate() {
     if (mic.current) {
@@ -156,7 +169,8 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
     if (!text || request.current || mic.current) return;
     silence();
     setNotice('');
-    const local = localReply(text, lessons, next, entry, entering) || (previewReply && { private: false, text: previewReply(text) });
+    const event = dev23 && eventDetails(lessons, entry, entering);
+    const local = localReply(text, lessons, next, event) || (previewReply && { private: false, text: previewReply(text) });
     if (local) {
       setMessages(items => [...items, ...(local.private ? [] : [{ text, mine: true }]), { text: local.text }]);
       setDraft('');
@@ -176,7 +190,7 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
       conversation.current = await streamReply(text, conversation.current, controller.signal, content => {
         answer = content;
         setReply(content);
-      });
+      }, event);
       if (demo && !recordReply(cohort, first)) setNotice('O navegador bloqueou o contador local.');
       setMessages(items => [...items, { text: answer }]);
     } catch (err) {
@@ -196,8 +210,8 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
 
   if (!open) return null;
   const questions = entering
-    ? ['Cheguei atrasado, e agora?', 'Posso assistir pelo celular?', 'Preciso instalar algo?']
-    : ['Posso assistir pelo celular?', 'Preciso instalar algo?', 'Nunca programei. Vou conseguir?', 'Como ativo o lembrete?', 'Quando são as aulas?', 'E se eu chegar atrasado?'];
+    ? ['Onde assisto às aulas?', 'Cheguei atrasado, e agora?', 'Posso assistir pelo celular?', 'Preciso instalar algo?']
+    : ['Onde assisto às aulas?', 'Posso assistir pelo celular?', 'Preciso instalar algo?', 'Nunca programei. Vou conseguir?', 'Como ativo o lembrete?', 'Quando são as aulas?'];
   const headline = entering ? 'Pode entrar na Aula 1 agora.' : entry ? 'Como posso te ajudar na primeira aula?' : saved ? 'Você concluiu a Missão Zero!' : invitation;
   return (
     <Dialog variant="chat" close={close}>
@@ -208,9 +222,12 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
         </button>}>
         <video ref={video} preload="none" playsInline src={entry ? '/series/giovanna-dev23.mp4' : '/series/giovanna.mp4'} poster="/series/giovanna.jpg"
           style={{ opacity: caption ? 1 : 0 }}
+          onVolumeChange={event => setMuted(event.currentTarget.muted)}
           onError={() => { setCaption(''); setNotice('Vídeo indisponível. Você pode continuar por texto.'); }}
-          onPlaying={() => {
+          onPlaying={({ currentTarget: clip }) => {
+            setMuted(clip.muted);
             setCaption(captions[0].text);
+            if (!introKey) return;
             heard.current = true;
             try { localStorage.setItem(introKey, '1'); }
             catch { setNotice('Você pode ouvir a apresentação de novo ao recarregar.'); }
@@ -222,9 +239,11 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
       </Scene>
       <div className={'gioConsole' + (started ? ' conversation' : '')}>
         {(!started || caption) && <div className="gioHeadline">
-          <div className={'voiceBars' + (caption || listening ? ' playing' : '')} aria-hidden="true">
+          {caption && muted ? <button className="btn soft" onClick={() => { video.current.muted = false; }}>
+            <Icon name="volume" />Ativar som
+          </button> : <div className={'voiceBars' + (caption || listening ? ' playing' : '')} aria-hidden="true">
             {[6,10,18,8,14,24,12,30,19,10,23,15,7,12,6].map((h, i) => <i key={i} style={{ height: h, animationDelay: -i * .17 + 's' }} />)}
-          </div>
+          </div>}
           <h2 aria-live="polite">{caption || headline}</h2>
         </div>}
         <div hidden={Boolean(caption)} ref={thread} id="thread" role="log" aria-label="Conversa com Giovanna">
