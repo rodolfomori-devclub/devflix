@@ -1,6 +1,8 @@
 // src/pages/Materiais.jsx (updated with WhatsApp button)
+import { useEffect, useState } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { useDevflix } from '../contexts/DevflixContext';
+import { getSchedule } from '../series/schedule';
 import Loading from '../components/Loading';
 import PromoBanner from '../components/PromoBanner';
 import FloatingWhatsAppButton from '../components/FloatingWhatsAppButton';
@@ -63,7 +65,7 @@ const getIcon = (type, locked) => {
 
 const Materiais = () => {
   const {
-    classes,
+    currentDevflix,
     materials,
     banner,
     bannerEnabled,
@@ -89,15 +91,28 @@ const Materiais = () => {
   const contentPaddingTop = getContentPadding();
   
   // Formatar os materiais para exibição
-  const materiaisAulas = classes.map(classItem => {
-    const classMaterials = materials.find(m => m.classId === classItem.id);
+  const january = path === 'dev23-27';
+  const lessons = getSchedule(currentDevflix || {});
+  const previewTime = import.meta.env.MODE === 'demo' ? currentDevflix?.previewTime : null;
+  const [now, setNow] = useState(() => previewTime ?? Date.now());
+  const nextStart = lessons.find(lesson => lesson.start > now)?.start;
+  useEffect(() => {
+    if (!january || !nextStart || previewTime != null) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(2147483647, nextStart - Date.now() + 10));
+    return () => clearTimeout(timer);
+  }, [january, nextStart, now, previewTime]);
+
+  const materiaisAulas = lessons.map(classItem => {
+    const classMaterials = materials.find(m => String(m.classId) === String(classItem.id));
+    const items = classMaterials?.items || [];
     return {
       id: classItem.id,
       title: classItem.title,
       videoLink: classItem.videoLink || '', // Get the videoLink
-      links: classMaterials ? classMaterials.items : []
+      links: january ? items.filter(item => !item.locked && item.url &&
+        (item.scheduledUnlock || !classItem.start || classItem.start <= now)) : items
     };
-  });
+  }).filter(aula => !january || aula.links.length);
   
   if (isLoading) return <Loading />;
   
@@ -113,7 +128,7 @@ const Materiais = () => {
               href={basePath}
               className="btn-primary py-2 px-4 inline-block"
             >
-              Voltar para Home
+              Voltar ao início
             </a>
           </div>
         </div>
@@ -140,7 +155,7 @@ const Materiais = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <div className="flex justify-between items-center mb-12">
+          <div className="flex flex-wrap gap-4 justify-between items-center mb-8">
             <h1 className="text-4xl font-bold">Materiais de Apoio</h1>
             <a 
               href={basePath}
@@ -149,14 +164,19 @@ const Materiais = () => {
               <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
               </svg>
-              Voltar para Home
+              Voltar ao início
             </a>
           </div>
           
           <p className="text-gray-300 mb-8">
-            Aqui você encontra todos os materiais de apoio para complementar o seu aprendizado nas aulas do evento.
+            {january ? 'Use os materiais para consultar uma dúvida ou retomar a prática. Você pode assistir às aulas sem baixar nada.'
+              : 'Aqui você encontra todos os materiais de apoio para complementar o seu aprendizado nas aulas do evento.'}
           </p>
           
+          {january && !materiaisAulas.length && <>
+            <p className="mb-6 text-gray-300">Os arquivos vão aparecer aqui conforme forem liberados em cada aula.</p>
+            <a className="btn-primary inline-flex" href={basePath + '/aula/1'}>Ver Aula 1</a>
+          </>}
           {materiaisAulas.map((aula, index) => (
             <Motion.div
               key={aula.id}
@@ -165,7 +185,7 @@ const Materiais = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: index * 0.1 }}
             >
-              <h2 className="text-2xl font-bold mb-4 text-netflix-red">{aula.title}</h2>
+              <h2 className="text-2xl font-bold mb-4 text-netflix-red">{january && `Aula ${aula.id} · `}{aula.title}</h2>
               
               {aula.links && aula.links.length > 0 ? (
                 <ul className="space-y-3">

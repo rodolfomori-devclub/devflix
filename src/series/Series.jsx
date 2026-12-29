@@ -11,7 +11,7 @@ import Icon from './Icon';
 import Mission from './Mission';
 import Pilot from './Pilot';
 import { readProgress, recordView, visitorFor } from './progress';
-import { calendarLink, countdown, dateRange, getSchedule, lessonDay, lessonTime, seriesDefaults } from './schedule';
+import { calendarLink, countdown, dateRange, firstLessonWindow, getSchedule, lessonDay, lessonTime, seriesDefaults } from './schedule';
 import './series.css';
 
 const teachers = [
@@ -38,7 +38,7 @@ function Title({ title }) {
 
 const lessonLabel = lesson => String(lesson.id) === '5' ? 'Aula bônus' : 'Aula ' + lesson.id;
 
-function Countdown({ next, remind }) {
+function Countdown({ next, remind, youtube, previewTime }) {
   const [now, setNow] = useState(Date.now);
   const [dismissed, setDismissed] = useState(false);
   useEffect(() => {
@@ -48,25 +48,28 @@ function Countdown({ next, remind }) {
   if (dismissed) return null;
   return (
     <div id="announcement">
-      <div className="flex"><span className="pulse" />{lessonLabel(next)} começa em<span id="clock">{countdown(next.start - now)}</span></div>
-      <button className="textlink" onClick={remind}><Icon name="bell" />Definir lembrete</button>
+      <div className="flex"><span className="pulse" />{lessonLabel(next)} começa em<span id="clock">{countdown(next.start - (previewTime ?? now))}</span></div>
+      {youtube ? <a className="textlink" {...youtube}><Icon name="bell" />YouTube</a>
+        : <button className="textlink" onClick={remind}><Icon name="bell" />Definir lembrete</button>}
       <button className="round" id="dismiss" aria-label="Ocultar contagem regressiva" onClick={() => setDismissed(true)}><Icon name="close" /></button>
     </div>
   );
 }
 
-function Lesson({ lesson, path, upcoming }) {
+function Lesson({ lesson, path, upcoming, entry }) {
   return (
     <>
       <div className="tiny">{lessonLabel(lesson)}</div>
       <h2 id="dialogTitle">{lesson.title}</h2>
       {lesson.start && <p className="date"><Icon name="calendar" />{lessonDay(lesson.start)} às {lessonTime(lesson.start)} (Brasília)</p>}
-      {upcoming && <p>Salve o evento no seu calendário e confirme o alerta de 15 minutos antes da aula.</p>}
-      {!upcoming && !lesson.videoLink && <p>O link da aula ainda não foi publicado.</p>}
-      <div className="row">
-        {upcoming && <a href={calendarLink(lesson, path)} className="btn primary" download={'devflix-' + path + '-' + lesson.id + '.ics'}><Icon name="bell" />Salvar no calendário</a>}
-        {lesson.videoLink && <a className={'btn ' + (upcoming ? 'soft' : 'primary')} href={lesson.videoLink} target="_blank" rel="noreferrer"><Icon name="play" />{upcoming ? 'Abrir transmissão' : 'Assistir à aula'}</a>}
-      </div>
+      {entry ? <><p>{entry.text}</p><div className="row">{entry.button}{entry.calendar}</div></> : <>
+        {upcoming && <p>Salve o evento no seu calendário e confirme o alerta de 15 minutos antes da aula.</p>}
+        {!upcoming && !lesson.videoLink && <p>O link da aula ainda não foi publicado.</p>}
+        <div className="row">
+          {upcoming && <a href={calendarLink(lesson, path)} className="btn primary" download={'devflix-' + path + '-' + lesson.id + '.ics'}><Icon name="bell" />Salvar no calendário</a>}
+          {lesson.videoLink && <a className={'btn ' + (upcoming ? 'soft' : 'primary')} href={lesson.videoLink} target="_blank" rel="noreferrer"><Icon name="play" />{upcoming ? 'Abrir transmissão' : 'Assistir à aula'}</a>}
+        </div>
+      </>}
     </>
   );
 }
@@ -75,10 +78,11 @@ export default function Series({ children }) {
   const { currentDevflix: edition, path, headerButtonsConfig: buttons, bannerVisible, toggleBannerVisibility } = useDevflix();
   const location = useLocation();
   const [panel, setPanel] = useState('');
-  const [welcome, setWelcome] = useState(false);
+  const [welcome, setWelcome] = useState('');
   const [selected, setSelected] = useState(null);
   const [stuck, setStuck] = useState(false);
-  const [now, setNow] = useState(Date.now);
+  const previewTime = import.meta.env.MODE === 'demo' ? edition.previewTime : null;
+  const [now, setNow] = useState(() => previewTime ?? Date.now());
   const sandbox = path.startsWith('previa/');
   const cohort = sandbox ? 'teste:teste' : edition.id + ':' + path;
   const [visitor, setVisitor] = useState(() => visitorFor(cohort));
@@ -115,13 +119,29 @@ export default function Series({ children }) {
   const dated = lessons.filter(lesson => lesson.start);
   const next = dated.find(lesson => lesson.start > now);
   const started = dated.filter(lesson => lesson.start <= now).at(-1);
+  const first = dated.find(lesson => String(lesson.id) === '1');
+  const opening = path === 'dev23-27' && firstLessonWindow(first, now);
+  const entering = opening && opening.entering;
+  const change = opening ? opening.change : next?.start;
+  const track = action => { if (!sandbox) recordView(visitor, path, 'clique:' + action + ':1'); };
+  const youtube = opening && {
+    href: first.videoLink, target: '_blank', rel: 'noreferrer',
+    onClick: () => track(entering ? 'sala' : 'lembrete'),
+  };
+  const entry = opening && {
+    text: opening.text,
+    button: <a className="btn primary" {...youtube}><Icon name={entering ? 'play' : 'bell'} />{opening.label}</a>,
+    calendar: !entering && <a className="textlink agenda" href={calendarLink(first, path)}
+      download={'devflix-' + path + '-1.ics'} onClick={() => track('agenda')}><Icon name="calendar" />Adicionar ao calendário</a>,
+  };
   const home = '/' + path;
   const ai = buttons?.aiChat?.enabled;
   const students = buttons?.nossosAlunos;
   const { primary, secondary, whatsapp } = edition.homeButtons || {};
   const showMaterials = buttons?.materiais?.enabled && secondary?.enabled !== false;
   const close = () => setPanel('');
-  const chat = () => { setWelcome(panel !== 'lesson'); setPanel('chat'); };
+  const chat = () => { setWelcome(panel === 'lesson' ? '' : 'once'); setPanel('chat'); };
+  const replay = () => { setWelcome('replay'); setPanel('chat'); };
   const mission = () => setPanel('lesson');
   const viewLesson = lesson => { setSelected(lesson); setPanel('reminder'); };
   const remind = () => viewLesson(next);
@@ -147,13 +167,18 @@ export default function Series({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!next) return;
-    const timer = setTimeout(() => setNow(Date.now()), Math.min(2147483647, next.start - Date.now() + 10));
-    return () => clearTimeout(timer);
-  }, [next, now]);
+    if (!change || previewTime != null) return;
+    const update = () => setNow(Date.now());
+    const timer = setTimeout(update, Math.min(2147483647, change - Date.now() + 10));
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [change, now, previewTime]);
 
   useEffect(() => {
-    setWelcome(false);
+    setWelcome('');
     if (import.meta.env.DEV && import.meta.env.MODE === 'demo' && location.hash === '#consumo') setPanel('pilot');
     else setPanel(location.hash === '#giovanna' ? 'chat' : '');
     if (location.hash === '#aulas') document.getElementById('aulas')?.scrollIntoView();
@@ -172,8 +197,12 @@ export default function Series({ children }) {
   const studentLink = students?.enabled && <a className="students" href={students.url || 'https://stars.devclub.com.br'} target="_blank" rel="noreferrer"><Icon name="star" />{students.label}</a>;
   const customLinks = extraLinks.map(item => <a key={item.id} href={link(item.url)}>{item.title}</a>);
   const logo = <Link className="logo" to={home} aria-label="DevFlix, início"><span>DEV</span>FLIX</Link>;
-  const hasPromo = edition.bannerEnabled && bannerVisible && edition.banner;
-  const showReminder = next && (saved || started);
+  const credits = <button className="credits" aria-haspopup="dialog" onClick={() => setPanel('teachers')}>
+    <span className="stack" aria-hidden="true">{teachers.slice(1).map(([id]) => <i key={id} className={'teacherPic ' + id} />)}</span>
+    <span className="creditText">Com Stephanie, Mateus e Felipe Clavé</span><Icon name="right" />
+  </button>;
+  const hasPromo = !entering && edition.bannerEnabled && bannerVisible && edition.banner;
+  const showReminder = next && (saved || started || path === 'dev23-27');
   const actionUrl = primary?.url || started?.videoLink;
 
   return (
@@ -198,10 +227,15 @@ export default function Series({ children }) {
           {storageError && <span role="alert">O navegador bloqueou a limpeza do teste.</span>}
         </section>
       )}
-      {!children && <InitialBanner bannerData={edition.initialBanner} instancePath={path} />}
-      {!children && <PromoBanner banner={edition.banner} enabled={edition.bannerEnabled} onToggle={toggleBannerVisibility} />}
+      {!children && !entering && <InitialBanner bannerData={edition.initialBanner} instancePath={path} />}
+      {!children && !entering && <PromoBanner banner={edition.banner} enabled={edition.bannerEnabled} onToggle={toggleBannerVisibility} />}
       <div className={'series' + (hasPromo ? ' withPromo' : '') + (children ? ' subnav' : '')}>
-        {next && <Countdown key={next.id} next={next} remind={remind} />}
+        {entering ? (
+          <div id="announcement" className="room">
+            <span className="flex"><span className="pulse" />{now < first.start ? 'Hoje às ' + lessonTime(first.start) : opening.live ? 'Ao vivo' : 'Programador do Futuro'}</span>
+            <a className="textlink" {...youtube}><Icon name="play" />{opening.label}</a>
+          </div>
+        ) : next && <Countdown key={next.id} next={next} remind={remind} youtube={youtube} previewTime={previewTime} />}
         <nav aria-label="Menu principal" className={stuck || children ? 'stuck' : ''}>
           {logo}
           <div className="links">{menu}</div>
@@ -220,22 +254,27 @@ export default function Series({ children }) {
                 <Title title={edition.title} />
                 <div className="meta">
                   {dated.length > 0 && <>
-                    <span><Icon name="calendar" />{dateRange(dated[0].start, dated.at(-1).start)}</span><small />
-                    <span>{lessonTime((next || dated[0]).start)} (Brasília)</span><small />
+                    <span><Icon name="calendar" />{entry ? 'Aula 1 · ' + lessonDay(first.start) : dateRange(dated[0].start, dated.at(-1).start)}</span><small />
+                    <span>{lessonTime((opening ? first : next || dated[0]).start)} (Brasília)</span><small />
                   </>}
                   <span>{lessons.length === 1 ? '1 aula' : lessons.length + ' aulas'} ao vivo</span>
                 </div>
-                <p className="synopsis">{saved && next && !started ? 'Missão Zero concluída! Na primeira aula, você e o Rodolfo vão construir a primeira tela do seu projeto.' : edition.subtitle || seriesDefaults.subtitle}</p>
-                <div className="row actions">
-                  {actionUrl && (started || !next)
-                    ? <a className="btn primary" href={link(actionUrl)}><Icon name="play" />{primary?.url ? primary.text : 'Assistir à ' + lessonLabel(started)}</a>
-                    : <button className="btn primary" onClick={showReminder ? remind : mission}><Icon name={showReminder ? 'bell' : 'play'} />{showReminder ? 'Lembrar da ' + lessonLabel(next) : saved ? 'Rever Missão Zero' : 'Começar Missão Zero'}</button>}
-                  {showMaterials && <Link className="btn soft" to={link(secondary?.url || 'materiais')}><Icon name="folder" /><span>{secondary?.text && secondary.text.toLowerCase() !== 'materiais de apoio' ? secondary.text : <>Materiais<span className="wide"> de apoio</span></>}</span></Link>}
-                </div>
-                <button className="credits" aria-haspopup="dialog" onClick={() => setPanel('teachers')}>
-                  <span className="stack" aria-hidden="true">{teachers.slice(1).map(([id]) => <i key={id} className={'teacherPic ' + id} />)}</span>
-                  <span className="creditText">Com Stephanie, Mateus e Felipe Clavé</span><Icon name="right" />
-                </button>
+                {entry ? <>
+                  <p className="synopsis">{entry.text}</p>
+                  <div className="row actions opening">{entry.button}{entry.calendar}</div>
+                  {ai && !entering && <button className="hostIntro" onClick={replay}>
+                    <span className="face" /><span><b>Conheça a Giovanna</b><small>Sua assistente nas quatro aulas</small></span><Icon name="play" />
+                  </button>}
+                </> : <>
+                  <p className="synopsis">{saved && next && !started ? 'Missão Zero concluída! Na primeira aula, você e o Rodolfo vão construir a primeira tela do seu projeto.' : edition.subtitle || seriesDefaults.subtitle}</p>
+                  <div className="row actions">
+                    {actionUrl && (started || !next)
+                      ? <a className="btn primary" href={link(actionUrl)}><Icon name="play" />{primary?.url ? primary.text : 'Assistir à ' + lessonLabel(started)}</a>
+                      : <button className="btn primary" onClick={showReminder ? remind : mission}><Icon name={showReminder ? 'bell' : 'play'} />{showReminder ? 'Lembrar da ' + lessonLabel(next) : saved ? 'Rever Missão Zero' : 'Começar Missão Zero'}</button>}
+                    {showMaterials && <Link className="btn soft" to={link(secondary?.url || 'materiais')}><Icon name="folder" /><span>{secondary?.text && secondary.text.toLowerCase() !== 'materiais de apoio' ? secondary.text : <>Materiais<span className="wide"> de apoio</span></>}</span></Link>}
+                  </div>
+                </>}
+                {(!entry || !ai) && credits}
               </div>
             </section>
             <div className="content">
@@ -247,7 +286,7 @@ export default function Series({ children }) {
                 <div className="episodeRail">
                   {lessons.map(lesson => {
                     const style = 'c' + (Number(lesson.id) - 1) % 4;
-                    const released = lesson.videoLink && (!lesson.start || lesson.start <= now);
+                    const released = lesson.videoLink && (!lesson.start || lesson.start <= now || (entering && lesson === first));
                     return (
                       <button key={lesson.id} className={'episode ' + style} onClick={() => viewLesson(lesson)}>
                         {lesson.coverImage && !lesson.coverImage.startsWith('/images/') ? <img alt="" className="still" src={lesson.coverImage} /> : <span className={'still ' + style} />}
@@ -260,12 +299,13 @@ export default function Series({ children }) {
                 </div>
               </section>
               <section className="lower">
-                <div className="line sectionHead"><h2>Aquecimento</h2></div>
+                <div className="line sectionHead"><h2>Aquecimento opcional</h2></div>
                 <div className="warm">
-                  <button className="starter" onClick={mission}><span className="caps"><Icon name={saved ? 'check' : 'time'} />Missão Zero{saved && ' concluída'}</span><b>Seu primeiro código em 90 segundos</b><span className="textlink">{saved ? 'Ver meu botão' : 'Começar agora'}<Icon name="right" /></span></button>
+                  <button className="starter" onClick={mission}><span className="caps"><Icon name={saved ? 'check' : 'time'} />Missão Zero{saved && ' concluída'}</span><b>Seu primeiro código em 90 segundos</b><span className="textlink">{saved ? 'Ver meu botão' : entry ? 'Começar Missão Zero' : 'Começar agora'}<Icon name="right" /></span></button>
                   {ai && <button className="mentor" onClick={chat}><span className="caps"><Icon name="spark" />Giovanna</span><b>Ficou com uma dúvida?</b><span className="textlink">Conversar agora<Icon name="right" /></span></button>}
                 </div>
               </section>
+              {entry && ai && credits}
             </div>
           </main>
         )}
@@ -277,16 +317,17 @@ export default function Series({ children }) {
               {teachers.map(([id, name, topic, tip]) => <details key={id} name="teacher"><summary><i className={'teacherPic ' + id} /><span>{name}<small>{topic}</small></span><Icon name="right" /></summary><p>{tip}</p></details>)}
             </>}
             {panel === 'menu' && <><h2 id="dialogTitle">Menu</h2><div className="mobileLinks">{menu}{studentLink}{customLinks}</div></>}
-            {panel === 'lesson' && <Mission storageKey={key} color={draftColor} setColor={setDraftColor} finish={finishMission} next={next} remind={remind} ask={ai ? chat : null} />}
-            {panel === 'reminder' && <Lesson lesson={selected} path={path} upcoming={selected.start > now} />}
+            {entering && panel !== 'lesson' && (panel !== 'reminder' || selected.id !== first.id) && entry.button}
+            {panel === 'lesson' && <Mission storageKey={key} color={draftColor} setColor={setDraftColor} finish={finishMission} room={entering && entry.button} next={entering ? null : next} remind={remind} ask={ai ? chat : null} />}
+            {panel === 'reminder' && <Lesson lesson={selected} path={path} entry={selected.id === first?.id && entry} upcoming={selected.start > now} />}
           </Dialog>
         )}
-        {ai && <Giovanna key={cohort} cohort={cohort} lessons={lessons} previewReply={sandbox && edition.previewReply} welcome={welcome && !started} open={panel === 'chat'} close={close} saved={saved} mission={mission} next={next} remind={remind} />}
+        {ai && <Giovanna key={cohort} cohort={cohort} lessons={lessons} previewReply={sandbox && edition.previewReply} entry={entry} entering={entering} welcome={!started && !entering && welcome} open={panel === 'chat'} close={close} saved={saved} mission={mission} next={next} remind={remind} />}
       </div>
       {currentLesson ? (
         <main className="series">
           <div className="pane">
-            <Lesson lesson={currentLesson} path={path} upcoming={currentLesson.start > now} />
+            <Lesson lesson={currentLesson} path={path} entry={currentLesson === first && entry} upcoming={currentLesson.start > now} />
             <Link className="textlink mt-6" to={home}>Voltar às aulas</Link>
           </div>
         </main>
@@ -300,7 +341,7 @@ export default function Series({ children }) {
           {!sandbox && <SupportBubble />}
           {!sandbox && <label className="shareViews">
             <input type="checkbox" checked={Boolean(visitor)} onChange={event => consent(event.target.checked)} />
-            <span>Compartilhar as telas que visitei nesta turma com o Oráculo do DevClub para melhorar as aulas.
+            <span>Compartilhar as telas que visitei e meus cliques nos lembretes e na sala desta turma com o Oráculo do DevClub para melhorar as aulas.
               <small>Opcional. Usamos um identificador aleatório, sem enviar suas conversas. Desmarque para interromper.</small>
               {storageError && <small role="alert">O navegador não salvou a preferência. O envio está pausado nesta página.</small>}
             </span>

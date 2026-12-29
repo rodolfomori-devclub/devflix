@@ -638,3 +638,126 @@ test('a prévia nunca envia perguntas para fora e para o pedido quando o aluno f
   await page.getByText(/Resposta interrompida/).waitFor();
   assert.equal(await field.inputValue(), 'Por que o meu CSS não funciona?');
 });
+
+const room = 'https://youtube.com/live/anIusIa7yb4';
+
+test('DEV23 oferece o YouTube antes da missão e o calendário leva à sala', async t => {
+  const page = await openPage(t, 360);
+  await page.goto(origin + 'dev23-27');
+  const primary = page.locator('.actions .primary');
+  assert.equal(await primary.innerText(), 'Ativar lembrete no YouTube');
+  assert.equal(await primary.getAttribute('href'), room);
+  const calendar = page.locator('.copy a[download$=".ics"]');
+  const ics = decodeURIComponent(await calendar.getAttribute('href'));
+  assert.ok(ics.includes('URL:' + room + '\r\nDESCRIPTION:' + room));
+  assert.match(ics, /TRIGGER:-PT15M/);
+  await page.getByRole('button', { name: 'Giovanna', exact: true }).click();
+  assert.equal(await page.locator('#chips a').getAttribute('href'), room);
+  await page.getByRole('button', { name: 'Posso assistir pelo celular?' }).click();
+  assert.match(await page.locator('#thread').innerText(), /computador/);
+});
+
+test('DEV23 mantém a Aula 1 na capa e nas páginas internas às 19h45 e às 20h30 de Brasília', async t => {
+  const page = await openPage(t, 390, 'Europe/Lisbon');
+  for (const time of ['22:45', '23:30']) {
+    await page.clock.setFixedTime(new Date('2027-01-11T' + time + ':00Z'));
+    for (const path of ['', '/materiais', '/cronograma', '/aquecimento', '/aula/1']) {
+      await page.goto(origin + 'dev23-27' + path);
+      const bar = page.locator('#announcement');
+      assert.match(await bar.innerText(), /Aula 1/);
+      assert.doesNotMatch(await bar.innerText(), /Aula 2/);
+      assert.equal(await bar.locator('a').getAttribute('href', { timeout: 1200 }), room);
+      if (!path) {
+        assert.equal(await page.locator('.actions .primary').getAttribute('href'), room);
+        assert.match(await page.locator('.synopsis').innerText(), time === '22:45' ? /20h/ : /Chegou agora/);
+        await page.getByRole('button', { name: 'Giovanna', exact: true }).click();
+        assert.equal(await page.locator('#chips a').getAttribute('href'), room);
+        assert.doesNotMatch(await page.locator('#chips').innerText(), /Próxima aula/);
+      }
+    }
+  }
+});
+
+test('DEV23 muda na própria página, separa cliques consentidos e só convida à Aula 2 após o fim', async t => {
+  const page = await openPage(t, 390);
+  const ids = [];
+  await page.route('**/test/events/track', route => {
+    ids.push(route.request().postDataJSON().blockId);
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto(origin + 'dev23-27');
+  const primary = page.locator('.actions .primary');
+  const activate = link => link.evaluate(node => {
+    node.addEventListener('click', event => event.preventDefault(), { once: true });
+    node.click();
+  });
+  await activate(primary);
+  await page.getByRole('checkbox', { name: /Compartilhar/ }).check();
+  const moveTo = async time => {
+    await page.clock.setFixedTime(new Date('2027-01-11T' + time + ':00-03:00'));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  };
+  const clickAndCheck = async (link, action) => {
+    const sent = page.waitForRequest(request => request.url().endsWith('/test/events/track') &&
+      request.postDataJSON().blockId === 'dev23-27:clique:' + action + ':1');
+    await activate(link);
+    await sent;
+  };
+  await moveTo('19:44');
+  await clickAndCheck(primary, 'lembrete');
+  await clickAndCheck(page.locator('.copy .agenda'), 'agenda');
+  await moveTo('19:45');
+  await page.getByRole('link', { name: 'Entrar na Aula 1' }).first().waitFor();
+  await moveTo('20:00');
+  await page.getByRole('link', { name: 'Assistir à Aula 1' }).first().waitFor();
+  await clickAndCheck(primary, 'sala');
+  await moveTo('22:29');
+  assert.equal(await primary.getAttribute('href'), room);
+  await moveTo('22:30');
+  await page.locator('#announcement').filter({ hasText: 'Aula 2 começa' }).waitFor();
+  assert.deepEqual(ids, ['dev23-27:capa', 'dev23-27:clique:lembrete:1', 'dev23-27:clique:agenda:1', 'dev23-27:clique:sala:1']);
+});
+
+test('DEV23 mostra prévias opcionais e só exibe apoio liberado da aula', async t => {
+  const page = await openPage(t, 360);
+  await page.goto(origin + 'dev23-27/aquecimento');
+  await page.getByRole('heading', { name: 'Aquecimento opcional' }).waitFor();
+  assert.equal(await page.locator('.seriesSubpage h3').count(), 4);
+  await page.goto(origin + 'dev23-27/materiais');
+  await page.getByText(/conforme forem liberados/).waitFor();
+  assert.equal(await page.getByText('Referência de CSS').count(), 0);
+  await page.goto(origin + 'dev23-27/materiais?hora=20:30');
+  await page.getByText('Referência de CSS').waitFor();
+});
+
+test('Giovanna do DEV23 apresenta as quatro aulas, o lembrete e o sininho, com opção de rever', async t => {
+  const page = await openPage(t, 375);
+  await page.goto(origin + 'dev23-27');
+  const play = page.getByRole('button', { name: /Conheça a Giovanna/ });
+  await play.click();
+  const video = page.locator('#panel video');
+  await page.waitForFunction(() => document.querySelector('#panel video')?.currentTime > 0, null, { timeout: 5000 });
+  assert.equal(await video.getAttribute('src'), '/series/giovanna-dev23.mp4');
+  assert.ok(await video.evaluate(clip => clip.duration > 22 && clip.duration < 28 && clip.videoWidth >= 960));
+  for (const [second, text] of [[6.5, /quatro aulas/], [15.3, /YouTube/], [17.5, /sininho/]]) {
+    await video.evaluate((clip, time) => { clip.currentTime = time; }, second);
+    await page.locator('.gioHeadline').filter({ hasText: text }).waitFor({ timeout: 2000 });
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('.profile').click();
+  assert.equal(await video.evaluate(clip => clip.paused), true);
+  await page.keyboard.press('Escape');
+  await play.click();
+  await page.getByRole('button', { name: 'Pular apresentação' }).waitFor();
+});
+
+test('sem horário de encerramento, a sala continua em destaque até meia-noite de Brasília', async () => {
+  const { firstLessonWindow, fromBrasilia } = await import('../src/series/schedule.js');
+  const time = value => Date.parse(fromBrasilia('2027-01-' + value));
+  const first = { start: time('11T20:00'), videoLink: room };
+  assert.equal(firstLessonWindow(first, time('11T19:44')).entering, false);
+  assert.equal(firstLessonWindow(first, time('11T19:45')).entering, true);
+  assert.equal(firstLessonWindow(first, time('11T23:59')).live, false);
+  assert.equal(firstLessonWindow(first, time('12T00:00')), null);
+  assert.equal(firstLessonWindow({ ...first, videoLink: '' }, time('11T20:00')), null);
+});

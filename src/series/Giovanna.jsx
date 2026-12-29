@@ -19,14 +19,28 @@ function Reply({ text }) {
 
 const demo = import.meta.env.DEV && import.meta.env.MODE === 'demo';
 const invitation = 'Bora criar seu primeiro botão comigo?';
-const captions = [
+const missionCaptions = [
   { until: 1.91, text: 'Oi, eu sou a Giovanna.' },
   { until: 4.53, text: 'Vem cá, escolhe uma cor pra esse botão.' },
   { until: 6.43, text: 'Eu quero te mostrar o que acontece' },
   { until: Infinity, text: 'quando você muda uma palavrinha no código.' },
 ];
 
-export default function Giovanna({ open, close, saved, mission, lessons, next, remind, welcome, cohort, previewReply }) {
+const welcomeCaptions = [
+  { until: 1.8, text: 'Oi! Eu sou a Giovanna,' },
+  { until: 4.37, text: 'a inteligência artificial do DevClub.' },
+  { until: 5.8, text: 'Vou estar com você' },
+  { until: 8.4, text: 'nas quatro aulas do Programador do Futuro.' },
+  { until: 11.36, text: 'Se pintar uma dúvida, é só me chamar aqui.' },
+  { until: 13.95, text: 'Agora, toca no botão aqui embaixo.' },
+  { until: 17.1, text: 'Lá no YouTube, ativa o lembrete da primeira aula' },
+  { until: 18.9, text: 'e liga o sininho do canal.' },
+  { until: 20.94, text: 'Segunda, às oito da noite,' },
+  { until: 22.8, text: 'eu e o Rodolfo te esperamos.' },
+  { until: Infinity, text: 'Combinado?' },
+];
+
+export default function Giovanna({ open, close, saved, mission, lessons, next, remind, welcome, cohort, previewReply, entry, entering }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
   const [reply, setReply] = useState('');
@@ -42,8 +56,9 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
   const [listening, setListening] = useState(false);
   const [caption, setCaption] = useState('');
   const [notice, setNotice] = useState('');
-  const introKey = 'devflix:intro:serenity:' + cohort;
-  const started = messages.length > 0;
+  const captions = entry ? welcomeCaptions : missionCaptions;
+  const introKey = (entry ? 'devflix:intro:boas-vindas:' : 'devflix:intro:serenity:') + cohort;
+  const started = messages.length > 0 && !caption;
 
   function silence() {
     video.current?.pause();
@@ -63,7 +78,8 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
     if (!open) return;
     const clip = video.current;
     setNotice('');
-    if (welcome && !saved && !conversation.current && !heard.current) {
+    if (welcome === 'replay') play();
+    else if (welcome && !saved && !conversation.current && !heard.current) {
       try {
         heard.current = localStorage.getItem(introKey) === '1';
       } catch {
@@ -140,7 +156,7 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
     if (!text || request.current || mic.current) return;
     silence();
     setNotice('');
-    const local = localReply(text, lessons, next) || (previewReply && { private: false, text: previewReply(text) });
+    const local = localReply(text, lessons, next, entry, entering) || (previewReply && { private: false, text: previewReply(text) });
     if (local) {
       setMessages(items => [...items, ...(local.private ? [] : [{ text, mine: true }]), { text: local.text }]);
       setDraft('');
@@ -179,15 +195,18 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
   }
 
   if (!open) return null;
-  const headline = saved ? 'Você concluiu a Missão Zero!' : invitation;
+  const questions = entering
+    ? ['Cheguei atrasado, e agora?', 'Posso assistir pelo celular?', 'Preciso instalar algo?']
+    : ['Posso assistir pelo celular?', 'Preciso instalar algo?', 'Nunca programei. Vou conseguir?', 'Como ativo o lembrete?', 'Quando são as aulas?', 'E se eu chegar atrasado?'];
+  const headline = entering ? 'Pode entrar na Aula 1 agora.' : entry ? 'Como posso te ajudar na primeira aula?' : saved ? 'Você concluiu a Missão Zero!' : invitation;
   return (
     <Dialog variant="chat" close={close}>
       <Scene title side={started} active={Boolean(caption) || listening || busy} color={saved || 'green'}
-        controls={<button className="introControl" disabled={listening || busy} onClick={caption ? silence : play}
+        controls={!entering && <button className="introControl" disabled={listening || busy} onClick={caption ? silence : play}
           aria-label={caption ? 'Pular apresentação' : 'Ouvir apresentação'}>
           <Icon name={caption ? 'stop' : 'volume'} /><span>{caption ? 'Pular' : 'Ouvir apresentação'}</span>
         </button>}>
-        <video ref={video} preload="none" playsInline src="/series/giovanna.mp4" poster="/series/giovanna.jpg"
+        <video ref={video} preload="none" playsInline src={entry ? '/series/giovanna-dev23.mp4' : '/series/giovanna.mp4'} poster="/series/giovanna.jpg"
           style={{ opacity: caption ? 1 : 0 }}
           onError={() => { setCaption(''); setNotice('Vídeo indisponível. Você pode continuar por texto.'); }}
           onPlaying={() => {
@@ -208,15 +227,20 @@ export default function Giovanna({ open, close, saved, mission, lessons, next, r
           </div>
           <h2 aria-live="polite">{caption || headline}</h2>
         </div>}
-        <div ref={thread} id="thread" role="log" aria-label="Conversa com Giovanna">
+        <div hidden={Boolean(caption)} ref={thread} id="thread" role="log" aria-label="Conversa com Giovanna">
           {messages.map(({ text, mine }, index) => <div key={index} className={mine ? 'speech me' : 'speech'}>{mine ? text : <Reply text={text} />}</div>)}
           {busy && <div className="speech" aria-busy="true">{reply ? <Reply text={reply} /> : 'Escrevendo…'}</div>}
           {error && <div role="alert">{error}</div>}
         </div>
-        <div id="chips">
-          <button className="actionChip" onClick={mission}><Icon name="code" />{saved ? 'Ver meu botão' : 'Fazer a Missão Zero'}</button>
-          {next && <button className="actionChip" onClick={remind}><Icon name="bell" />Próxima aula · {lessonDay(next.start)} às {lessonTime(next.start)}</button>}
+        <div id="chips" onClickCapture={silence}>
+          {entry ? entry.button : <>
+            <button className="actionChip" onClick={mission}><Icon name="code" />{saved ? 'Ver meu botão' : 'Fazer a Missão Zero'}</button>
+            {next && <button className="actionChip" onClick={remind}><Icon name="bell" />Próxima aula · {lessonDay(next.start)} às {lessonTime(next.start)}</button>}
+          </>}
         </div>
+        {entry && !draft && <div className="quickQuestions" role="group" aria-label="Dúvidas frequentes">
+          {questions.map(question => <button key={question} disabled={busy || listening} onClick={() => ask(question)}>{question}</button>)}
+        </div>}
         <form id="talk" onSubmit={event => { event.preventDefault(); ask(draft); }}>
           <input ref={input} value={draft} readOnly={busy || listening} onChange={event => { silence(); setDraft(event.target.value); }}
             maxLength={4000} placeholder={listening ? 'Estou ouvindo…' : 'Pergunte à Giovanna'} autoComplete="off" aria-label="Digite uma pergunta" />

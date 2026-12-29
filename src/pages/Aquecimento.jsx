@@ -217,7 +217,11 @@ const Aquecimento = () => {
         // Carregar dados do aquecimento
         const startData = await getScheduleStartData(currentDevflix.id);
         if (startData && startData.length > 0) {
-          setStartMapData(startData);
+          setStartMapData(startData.map(item => ({
+            ...item, title: (item.title || '').replace(/^aula\s*0?\d+\s*[-–—:|.]?\s*/i, ''),
+          })));
+        } else if (currentDevflix.path === 'dev23-27') {
+          setStartMapData([]);
         } else {
           // Fallback to default data if nothing in Firebase
           setStartMapData([
@@ -292,9 +296,9 @@ const Aquecimento = () => {
           <Motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            className="text-5xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-netflix-red to-red-400 bg-clip-text text-transparent"
+            className="text-3xl sm:text-5xl md:text-6xl font-bold mb-4 bg-gradient-to-r from-netflix-red to-red-400 bg-clip-text text-transparent"
           >
-            Comece por AQUI
+            Aquecimento opcional
           </Motion.h1>
           <Motion.p
             initial={{ opacity: 0, y: 30 }}
@@ -302,12 +306,15 @@ const Aquecimento = () => {
             transition={{ delay: 0.1 }}
             className="text-xl text-gray-300 max-w-2xl mx-auto"
           >
-            Siga este roteiro para começar sua jornada da melhor forma
+            Escolha o que quiser explorar. Você pode entrar direto na Aula 1, mesmo sem ver nenhuma prévia.
           </Motion.p>
         </div>
 
         {/* Trilha Premium */}
         <div className="max-w-4xl mx-auto">
+          {!startMapData.length && <div className="text-center">
+            <a className="btn-primary inline-flex" href={'/' + currentDevflix.path + '/aula/1'}>Ver Aula 1</a>
+          </div>}
           <div className="space-y-8">
             {startMapData.map((item, index) => (
               <Motion.div
@@ -327,7 +334,7 @@ const Aquecimento = () => {
                     {/* Badge do passo */}
                     <div className="relative">
                       <div className="w-14 h-14 bg-gradient-to-br from-netflix-red to-red-700 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-netflix-red/30">
-                        {index + 1}
+                        {String.fromCharCode(65 + index)}
                       </div>
                       {/* Indicador de status */}
                       <div className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-gray-900 animate-pulse"></div>
@@ -337,7 +344,7 @@ const Aquecimento = () => {
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-1">
                         <span className="px-2 py-0.5 bg-netflix-red/20 text-netflix-red text-xs font-semibold rounded-full uppercase tracking-wide">
-                          Passo {index + 1}
+                          Prévia
                         </span>
                         {item.videoUrl && (
                           <span className="px-2 py-0.5 bg-green-500/20 text-green-400 text-xs font-semibold rounded-full flex items-center gap-1">
@@ -433,7 +440,7 @@ const Aquecimento = () => {
                       <div className="mt-6 p-5 bg-gradient-to-br from-gray-800/50 to-gray-900/50 rounded-xl border border-gray-700/50">
                         <p className="text-white font-semibold mb-4 flex items-center gap-2">
                           <span className="text-2xl">🎁</span>
-                          Presentes exclusivos deste passo:
+                          Extras desta prévia
                         </p>
                         <div className="flex flex-wrap gap-3">
                           {(item.gifts || []).map(gift => {

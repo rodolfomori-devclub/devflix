@@ -3,10 +3,21 @@ import { lessonDay, lessonTime } from './schedule';
 export const guided = import.meta.env.MODE === 'demo' || (import.meta.env.DEV && !import.meta.env.VITE_GIOVANNA_API_URL);
 const api = guided ? '' : import.meta.env.VITE_GIOVANNA_API_URL || 'https://chatbot-api-production-c3db.up.railway.app';
 
-export function localReply(message, lessons, next) {
+export function localReply(message, lessons, next, entry, entering) {
   const q = message.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   if (/\S+@\S+\.\S+|(?:\d[.\s()-]*){10,}|(?:senha|token|api[_ -]?key)\s*[:=]|\bsk-[a-z0-9_-]{14,}/.test(q)) {
     return { private: true, text: 'Retire os dados pessoais, senhas ou chaves e envie apenas a dúvida. Essa mensagem não foi enviada à IA.' };
+  }
+  if (entry) {
+    if (/atras|perdi o (inicio|comeco)/.test(q)) return { text: 'Entre direto na **Aula 1** pelo YouTube e acompanhe de onde estiver. Pode deixar a Missão Zero para depois.' };
+    if (/sem (pc|computador)|(?:assistir|acompanhar|entrar|comecar).*celular/.test(q)) return { text: 'Pode assistir pelo celular. Para praticar junto com o Rodolfo, o ideal é ter um computador. Se estiver sem um, venha assistir mesmo assim.' };
+    if (/preciso instalar|baixar antes|quais ferramentas|instalar antes/.test(q)) return { text: 'Não precisa instalar nada antes da Aula 1. Abra a transmissão no YouTube. O Rodolfo explica as ferramentas na hora da prática.' };
+    if (/nunca programei|iniciante|do zero/.test(q)) return { text: 'Sim! A primeira aula começa do zero. O Rodolfo vai mostrar o resultado e explicar as oportunidades antes de escrever código.' };
+    if (/lembrete|sininho|notificar|calendario/.test(q)) return { text: entering
+      ? 'A sala já está aberta. Use o botão da Aula 1 aqui embaixo para entrar pelo YouTube.'
+      : 'Toque em **Ativar lembrete no YouTube** e confirme em **Notificar-me** na transmissão. Para receber avisos do canal, inscreva-se e toque no sininho. Também dá para adicionar a aula ao calendário na capa.' };
+    if (/quando sao as aulas|datas das aulas|cronograma/.test(q)) return { text: lessons.filter(item => item.start).map(item =>
+      '**Aula ' + item.id + '** · ' + lessonDay(item.start) + ' às ' + lessonTime(item.start)).join('\n') + '\nHorário de Brasília.' };
   }
   if (/lembrete|calendario/.test(q)) {
     return { text: next ? 'Toque em **Próxima aula**, depois em **Salvar no calendário**. Abra o arquivo e confirme na sua agenda para receber o aviso 15 minutos antes.' : 'Não há outra aula agendada nesta turma.' };

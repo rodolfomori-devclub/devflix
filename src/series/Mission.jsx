@@ -4,7 +4,7 @@ import Scene from './Scene';
 import { colors } from './progress';
 import { lessonDay, lessonTime } from './schedule';
 
-export default function Mission({ storageKey, color, setColor, finish, ask, next, remind }) {
+export default function Mission({ storageKey, color, setColor, finish, ask, next, remind, room }) {
   const [status, setStatus] = useState('');
   const stage = content => ask ? <>
     <Scene color={color} side active={Boolean(status)} />
@@ -31,6 +31,7 @@ export default function Mission({ storageKey, color, setColor, finish, ask, next
         <p>Você acabou de programar! Usou <b>background</b> para mudar o fundo do botão.</p>
         {next && <p className="nextSlot"><Icon name="calendar" />Aula {next.id} · {lessonDay(next.start)} às {lessonTime(next.start)}</p>}
         <div className="row">
+          {room}
           {next && <button className="btn primary" onClick={remind}><Icon name="bell" />Definir lembrete</button>}
           <a className="btn soft" download="meu-botao.html" href={'data:text/html;charset=utf-8,' + encodeURIComponent(html)}>
             <Icon name="download" />Baixar meu código
@@ -45,6 +46,7 @@ export default function Mission({ storageKey, color, setColor, finish, ask, next
   return stage(
     <>
       <h2 id="dialogTitle"><Icon name="code" /> Missão Zero</h2>
+      {room}
       <p>Troque <b>red</b> por outra cor para mudar o fundo do botão.</p>
       <div className="workspace">
         <div className="editor">

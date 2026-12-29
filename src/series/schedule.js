@@ -39,9 +39,28 @@ export function countdown(ms) {
   return (days ? days + 'd ' : '') + pad(s / 3600 % 24) + 'h ' + pad(s / 60 % 60) + 'm ' + pad(s % 60) + 's';
 }
 
+export function firstLessonWindow(lesson, now) {
+  if (!lesson?.start || !/^https:\/\/(?:[\w-]+\.)*(?:youtube\.com|youtu\.be)\//i.test(lesson.videoLink)) return null;
+  const { start } = lesson;
+  const doors = start - 15 * 60000;
+  const late = start + 30 * 60000;
+  const end = Date.parse(lesson.end);
+  // Sem fim confirmado, preserve a sala até a virada do dia em Brasília.
+  const until = end > start ? end : Date.parse(fromBrasilia(toBrasilia(start).slice(0, 10) + 'T00:00')) + 86400000;
+  if (now >= until) return null;
+  if (now < doors) return { entering: false, change: doors, label: 'Ativar lembrete no YouTube',
+    text: 'Comece do zero com o Rodolfo. Dá pra assistir pelo celular, sem instalar nada. No YouTube, toque em “Notificar-me”.' };
+  if (now < start) return { entering: true, change: start, label: 'Entrar na Aula 1',
+    text: 'A primeira aula começa às ' + lessonTime(start) + ' de Brasília. Já pode entrar pelo celular ou computador.' };
+  return { entering: true, live: end > start, change: now < late ? Math.min(late, until) : until, label: 'Assistir à Aula 1',
+    text: now < late ? 'A primeira aula começou. Entre direto pelo YouTube e acompanhe com o Rodolfo.'
+      : 'Chegou agora? Entre na Aula 1 e acompanhe com a turma. Não precisa fazer a Missão Zero antes.' };
+}
+
 export function calendarLink(lesson, path) {
   const stamp = date => new Date(date).toISOString().replace(/[-:]|\.\d+/g, '');
   const page = new URL('/' + path, window.location.origin);
+  if (/^https?:\/\//i.test(lesson.videoLink) && URL.canParse(lesson.videoLink)) page.href = lesson.videoLink;
   const lines = [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DevClub//DevFlix//PT-BR', 'BEGIN:VEVENT',
     'UID:' + encodeURIComponent(path) + '-' + lesson.id + '@devflix.devclub.com.br',

@@ -19,9 +19,26 @@ const instance = {
   },
 };
 
+// Horários de Brasília para ensaiar a troca de chamadas sem alterar a turma.
+const moment = new URLSearchParams(location.search).get('hora');
+const previewTime = ['19:44', '19:45', '20:00', '20:30', '23:00'].includes(moment)
+  ? Date.parse('2027-01-11T' + moment + ':00-03:00') : null;
+const january = {
+  ...instance, path: 'dev23-27', theme: 'classic', previewTime,
+  scheduleStartData: [
+    ['O que é um bug?', 'Um botão que envia o mesmo pedido duas vezes pode ser um bug. Como você testaria esse botão?'],
+    ['Como funciona uma calculadora?', 'Você informa dois números, escolhe uma operação e vê o resultado. Esse é um exemplo de entrada, processamento e saída.'],
+    ['Como pedir ajuda à IA?', 'Conte o que você tentou e o que aconteceu. Peça uma pista por vez, sem enviar senhas ou dados pessoais.'],
+    ['Como me preparar?', 'Você pode assistir pelo celular. Se tiver um computador por perto, use-o para praticar junto com o Rodolfo.'],
+  ].map(([title, description], index) => ({ id: index + 1, title, description })),
+  classes: instance.classes.map(lesson => lesson.id === '1'
+    ? { ...lesson, videoLink: 'https://youtube.com/live/anIusIa7yb4', end: '2027-01-11T22:30:00-03:00' }
+    : lesson),
+};
+
 const instances = new Map([
   [instance.path, instance],
-  ['dev23-27', { ...instance, path: 'dev23-27', theme: 'classic' }],
+  [january.path, january],
 ]);
 
 export const getFirestore = () => null;

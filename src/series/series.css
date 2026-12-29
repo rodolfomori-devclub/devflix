@@ -416,3 +416,23 @@ body:has(.series dialog[open]){overflow:hidden}
 @media(max-width:345px){.series .actions .soft .ico{display:none}.series #announcement{font-size:11px}}
 @media(max-width:420px){.series .meta{gap:clamp(4px,calc(8vw - 24px),9px);font-size:clamp(11px,3.2vw,13px)}}
 @media(max-width:360px){.series .meta{letter-spacing:-.2px}}
+
+.series .actions.opening,.series .pane .row:has(.agenda){flex-wrap:wrap;gap:14px 24px}
+.series .agenda{min-height:40px;color:#dddfe3;font-size:14px}
+.series .hostIntro{display:flex;align-items:center;gap:12px;margin-top:19px;text-align:left}
+.series .hostIntro .face{width:44px;height:44px;border:1px solid #c795ff99}
+.series .hostIntro b,.series .hostIntro small{display:block}
+.series .hostIntro b{font-size:15px}
+.series .hostIntro small{color:#c5c6ce;font-size:13px}
+.series .hostIntro .ico{color:var(--lav);margin-left:5px;font-size:13px}
+.series .hostIntro:hover b{text-decoration:underline}
+.series #announcement.room{position:sticky;top:0;z-index:8}
+.series #announcement.room .textlink{color:var(--green)}
+.series #announcement.room+nav{top:48px}
+@media(max-width:700px){
+  .series .actions.opening{flex-direction:column;gap:2px}
+  .series .actions.opening .btn .ico{display:inline-flex}
+  .series .opening .btn.primary{width:100%;font-size:15px;min-height:50px}
+  .series .hostIntro{margin:12px auto 0}
+  .series #announcement.room+nav{top:46px}
+}
